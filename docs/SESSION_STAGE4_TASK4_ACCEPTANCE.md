@@ -1,8 +1,8 @@
 # Session Stage 4 Task 4 — acceptance report
 
-The Part 1 sections below preserve the 2026-10-29 task-time evidence and review state. Part 1 was subsequently independently approved and pushed at `ee1911abbe16798ca2d9c739fd37474d72addb90`. See the separate [Part 2 native Windows qualification](#part-2--native-windows-qualification) for the current execution and disposition; neither part grants final Stage 4 acceptance.
+The Part 1 sections below preserve the 2026-10-29 task-time evidence and review state. Part 1 was subsequently independently approved and pushed at `ee1911abbe16798ca2d9c739fd37474d72addb90`. See the separate [Part 2 native Windows qualification](#part-2--native-windows-qualification) for Windows evidence; the latest checkpoint below governs current disposition. No part grants final Stage 4 acceptance.
 
-Latest local checkpoint: [Windows blocker corrections and resumed qualification](#windows-blocker-corrections-and-resumed-qualification-2026-10-30). The initial Part 2 failures below remain historical evidence; the follow-up records their authorized corrections, reruns and remaining limits.
+Latest local checkpoint: [Part 3 — macOS cross-platform verification](#part-3--macos-cross-platform-verification-2026-11-02). The owner confirms Part 2 was independently reviewed, committed and pushed at `72d780632dccbff352ea5114ce55af09e0b154b1`; the Mac fetch verified that remote baseline. All Part 1/Part 2 task-time evidence, initial failures and correction records below are preserved as history. Part 3 documentation is uncommitted and awaits independent review. **Stage 4 remains incomplete and final acceptance is pending.**
 
 Date: 2026-10-29. Scope: integrated Session startup/Open/New safety review, focused corrections, macOS acceptance and Windows qualification planning. **Recommendation: Stage 4 must remain pending.** The macOS scenarios below pass; native Windows Session workflow qualification, independent review of these changes and final owner acceptance are outstanding. No final acceptance is inferred from tests or the existing pushed commits.
 
@@ -387,3 +387,135 @@ Final test-owned process identities: manager **35728** (New), **35188** (Open), 
 Final handoff verification: read-only native process inspection found **no matching qualification Java/Chrome processes** for the exact checkout and fixture paths. Both final ACL fixture directories had **zero injected DENY entries**. All five modified documentation files decoded strictly as UTF-8, with **zero U+FFFD characters both in HEAD and the working copy**; all four untracked source files passed strict UTF-8, final-newline and trailing-whitespace checks. `git diff --check`, unchanged frontend manifest/lockfile checks and `git diff --cached --exit-code` passed. Final `git status --short` lists eleven modified tracked files and the four untracked files identified above; no staged changes. HEAD/branch remain the approved SHA/`main`.
 
 The original Part 1 and initial Part 2 failures remain intact above and in their retained evidence. Console/clipboard mojibake alone is not evidence of corrupt documentation. **Stage 4 remains explicitly incomplete and final acceptance is not granted. Stop for independent summary and actual-diff review; do not stage, commit, push or begin another milestone.**
+
+## Part 3 — macOS cross-platform verification (2026-11-02)
+
+### Disposition and verified baseline
+
+**PASS for the executed macOS checks; no application regression discovered. Stage 4 remains incomplete and is not finally accepted.** This was verification of the Windows Unicode transport correction, with documentation updates only. Part 2's owner-confirmed independent review/commit/push is now recorded; this Part 3 evidence awaits its own independent summary and actual-diff review. No production code, tests, dependency versions, schema, junction/extended-prefix policy, filesystem identity/ownership or Source authority was changed.
+
+Work stayed in `/Users/chris/Code/Personal/Projects/media-compare-dev` and newly generated disposable fixtures. Initial branch was `main`, remote was `git@github-personal:topher6835/media-compare.git`, HEAD and existing `origin/main` were `ee1911abbe16798ca2d9c739fd37474d72addb90`, and `git status --short --untracked-files=all` was empty. The initial local comparison was `0 0`. Fetch advanced `origin/main` to exactly approved SHA **`72d780632dccbff352ea5114ce55af09e0b154b1`**; comparison then showed `0 1`, with that single expected commit and successful ancestor verification. `git merge --ff-only origin/main` succeeded. No unexpected history/change was present. No reset, clean, stash, rebase or force-update was performed. Neither original protected workspace was inspected or used.
+
+Actual environment: **macOS 26.6.2 (25G83), arm64; Temurin Java 21.0.10+7-LTS; Node 24.17.0; npm 11.13.0; Chrome 156.0.8078.73; Python 3.12.14**. Existing frontend node_modules, Maven wrapper/cache and Mockito 5.23.0 premain agent were available. Maven ran offline. No dependencies/system software were installed or upgraded, no npm audit fix was run, and frontend manifest/lockfile stayed unchanged. Previously reported npm advisories remain a separate assessment; this task did not reassess them.
+
+`df /private/tmp` identified `/dev/disk3s5`, mounted at `/System/Volumes/Data`. `diskutil info /System/Volumes/Data` confirmed internal fixed **APFS**, owners enabled, writable and unlocked. UUID: `1E9F0D2B-AF20-4515-8FC8-E9F641BC464B`. Fixture paths under the canonical macOS temporary directory also passed the application's unchanged APFS admission/identity checks. These are local internal-volume results, not external-volume qualification. Production `WindowsExfatSupport.PRODUCTION` was inspected and remains `false`.
+
+Execution-tool restrictions were resolved without application changes: the first sandboxed fetch could not write `.git/FETCH_HEAD`; an authorized escalated fetch succeeded. Sandboxed diskutil could not use DiskManagement; an escalated lookup of `/private/tmp` did not resolve a disk, so the actual mount point from `df` was used successfully. Backend JVM/socket, packaged-app/Chrome and scoped process-inspection commands used permitted host execution. These were tooling restrictions, not application failures or missing prerequisites.
+
+### Exact commands and automated results
+
+From repository root, checkout/environment checks and update:
+
+```sh
+pwd
+git rev-parse --show-toplevel
+git remote -v
+git branch --show-current
+git rev-parse HEAD
+git status --short --untracked-files=all
+git log --oneline --decorate -6
+git rev-list --left-right --count main...origin/main
+git fetch origin main
+git rev-parse origin/main
+git rev-list --left-right --count main...origin/main
+git log --oneline main..origin/main
+git merge-base --is-ancestor HEAD origin/main
+git status --short --untracked-files=all
+git merge --ff-only origin/main
+sw_vers
+uname -m
+java -version
+node --version
+npm --version
+'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --version
+python3 --version
+df /private/tmp
+diskutil info /System/Volumes/Data
+```
+
+Frontend commands, all successful (52 passed, zero failures/skips; production build and ESLint passed):
+
+```sh
+node --test frontend/tests/sessionCreation.test.mjs frontend/tests/sessionStartup.test.mjs frontend/tests/catalogConnection.test.mjs frontend/tests/catalogOperations.test.mjs frontend/tests/metadataWorkflow.test.mjs > /private/tmp/media-compare-stage4-part3-frontend.log 2>&1
+npm --prefix frontend run build > /private/tmp/media-compare-stage4-part3-build.log 2>&1
+npm --prefix frontend run lint > /private/tmp/media-compare-stage4-part3-lint.log 2>&1
+node --check frontend/tests/sessionManagement.acceptance.mjs
+```
+
+From `backend/`, both commands exited **0**:
+
+```sh
+./mvnw -o -q '-Dtest=CatalogChildCommandTests,SessionCreationOperationsTests,SessionCreationApiTests,ManagementServerTests,ManagementSecurityTests,ManagementWorkflowTests,CatalogProcessSupervisorTests,FilesystemBrowserTests,SessionCreationServiceTests,SessionTests,SessionFilesystemPolicyTests,SessionStartupTests,SessionSourceBoundaryTests,SessionSourceAliasTests,SessionSourceIsolationTests,WindowsHostFileSystemTests,HostFileSystemTests,CatalogOwnershipTests' '-DargLine=-javaagent:/Users/chris/.m2/repository/org/mockito/mockito-core/5.23.0/mockito-core-5.23.0.jar' test > target/stage4-part3-regression.log 2>&1
+./mvnw -o -q package -DskipTests > target/stage4-part3-package.log 2>&1
+```
+
+Counts were read from XML for only the exact 18 selected suites; a matching XML/text snapshot is retained in `backend/target/stage4-part3-reports/`. Unselected/stale reports were excluded.
+
+| Suite | Tests | Failures | Errors | Skips |
+| --- | ---: | ---: | ---: | ---: |
+| CatalogChildCommandTests | 3 | 0 | 0 | 1 |
+| SessionCreationOperationsTests | 13 | 0 | 0 | 0 |
+| SessionCreationApiTests | 7 | 0 | 0 | 0 |
+| ManagementServerTests | 7 | 0 | 0 | 0 |
+| ManagementSecurityTests | 4 | 0 | 0 | 0 |
+| ManagementWorkflowTests | 4 | 0 | 0 | 0 |
+| CatalogProcessSupervisorTests | 11 | 0 | 0 | 0 |
+| FilesystemBrowserTests | 8 | 0 | 0 | 0 |
+| SessionCreationServiceTests | 30 | 0 | 0 | 0 |
+| SessionTests | 12 | 0 | 0 | 0 |
+| SessionFilesystemPolicyTests | 2 | 0 | 0 | 0 |
+| SessionStartupTests | 3 | 0 | 0 | 0 |
+| SessionSourceBoundaryTests | 1 | 0 | 0 | 0 |
+| SessionSourceAliasTests | 1 | 0 | 0 | 0 |
+| SessionSourceIsolationTests | 2 | 0 | 0 | 0 |
+| WindowsHostFileSystemTests | 6 | 0 | 0 | 0 |
+| HostFileSystemTests | 4 | 0 | 0 | 1 |
+| CatalogOwnershipTests | 4 | 0 | 0 | 0 |
+| **Total** | **122** | **0** | **0** | **2** |
+
+**120 passed**. Only `CatalogChildCommandTests.actualWindowsJavaMainReceivesLosslessPathThroughEncodedArgument` and `HostFileSystemTests.realWindowsNtfsFileCanBeCheckedWhenRunOnWindows` skipped on macOS. The former's transport round-trip/malformed-input tests did execute; actual packaged macOS process transport was additionally checked below. POSIX permissions, APFS identity/alias and filesystem failure tests executed without skips. The 17-suite subtotal without `CatalogChildCommandTests` is **119 tests, 118 passed, one skip**. This is the focused lifecycle/Session/filesystem gate, not a newly claimed full-backend/media/exFAT gate.
+
+Built artifact: **40,964,013 bytes**, SHA-256 **`32db1e83792d93a5f255585508021fa3e6b56dccea795bf5a6efa5e269715bbc`**. Tests were skipped only in the packaging command, after the successful focused gate.
+
+### Real packaged application and browser evidence
+
+From repository root, both executions exited **0**:
+
+```sh
+MEDIA_COMPARE_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node frontend/tests/sessionManagement.acceptance.mjs > /private/tmp/media-compare-stage4-part3-browser.log 2>&1
+python3 /private/tmp/media-compare-stage4-part3-paths.py > /private/tmp/media-compare-stage4-part3-paths.log 2>&1
+shasum -a 256 backend/target/media-compare-0.0.1-SNAPSHOT.jar
+stat -f '%z bytes' backend/target/media-compare-0.0.1-SNAPSHOT.jar
+git diff --exit-code -- frontend/package.json frontend/package-lock.json
+```
+
+The second command is a disposable Python standard-library verification driver, retained both at the invoked path and as `paths-driver.py` inside its fixture root, not a new committed test or production component. It copies the rebuilt JAR to `Application with spaces.jar`, removes only its process-local `MEDIA_COMPARE_SESSION_ROOT`, and invokes `java -jar <copied-jar> session create <exact-path>`. For each path it twice starts the real `java -jar <copied-jar> manage <checkout>/frontend/dist 0 --no-browser`, obtains the existing bootstrap capability, POSTs the exact UTF-8 plain-text path to Open and polls status for RUNNING/alive. No shell interpolation or alternate authority path is used. It validates the actual child command's tagged transport decodes to the exact intended path, checks matching health forwarding and stale-generation rejection, registers one disposable Source without scanning media, and checks that Source on reopen. Ordinary SIGTERM to its tracked manager invokes the production shutdown hook; the driver waits for manager exit and confirms its identified catalog PID actually disappears. The driver accepts normal exit 0 or SIGTERM status 143/-15; individual manager return codes were not separately logged. No forced termination was used. After each shutdown it checks read-only SQLite integrity, foreign keys, ten successful migrations, exact Source ID/name/path and the unknown-file sentinel. The lock sidecar remains present and successful reopen reacquires normal ownership. Rename behavior alone is not claimed as macOS handle-closure proof.
+
+| Scenario | Result and evidence |
+| --- | --- |
+| ASCII Session | **PASS.** `ASCII`, initial manager/child **68112/68113**, reopen **68138/68139**. Matching RUNNING/alive, health 200, stale generation 409, ordinary actual exit and preserved data. |
+| Spaces/punctuation Session | **PASS.** `Session with spaces + # % ! & (2026)`, initial **68172/68174**, reopen **68202/68203**; same assertions. |
+| Japanese/Unicode/emoji Session | **PASS.** `Café 日本 🎬 + # % ! & (2026)`, initial **68215/68217**, reopen **68221/68222**; exact path transport and same assertions. |
+| Public launch generation | **PASS.** Six live launches had distinct nonempty generations; each matching health request returned 200, stale returned 409, and the previous launch generation was rejected after reopen. Exact IDs are retained in the path log. |
+| Real React New, collision and duplicate delivery | **PASS.** Existing unchanged macOS harness created collision-resolved `Café 日本 + # % (001)`, preserving the occupied file and sibling sentinel. Double click produced one creation submission; eight concurrent real HTTP deliveries replayed the original operation without another folder/launch. |
+| Lock-induced failure, refresh and explicit retry | **PASS.** Test-owned real POSIX lock caused OWNERSHIP_FAILED, actual exit and no Sources mount. Releasing only that owner's handle enabled explicit Retry Opening of the same Session, surviving refresh with matching live generation/Sources readiness and no creation replay. |
+| Open/restart, data and deep-link refresh | **PASS.** Real packaged Open preserved Source ID/name/path and unknown `notes.txt`, used a fresh generation and stayed at home; Library refresh passed. Restart rejected the old creation handle with 409 MANAGEMENT_RUNTIME_CHANGED. |
+| Child exit after readiness | **PASS.** Harness identified only its own catalog child and sent ordinary SIGTERM; management observed FAILED/dead, React detached old catalog routes and forwarding returned 503. This is a child-process termination test, not an OS-crash test. |
+| Discovery outage/manual Open | **PASS, explicitly mixed evidence.** Only discovery responses were simulated as 503. Real React required acknowledgment, kept New disabled, sent one real Open and attached its actual matching child at home. This does not qualify a physical network outage. |
+| Cleanup | **PASS.** Both drivers exited 0. Final `pgrep -fl` lookups scoped to each generated fixture path returned exit 1/no matches. No unrelated process was inspected or signalled. |
+
+Path-matrix fixtures: `/private/var/folders/pz/b4070b651bvfc70h7cgvj8cr0000gn/T/media-compare-stage4-part3-5v4alywr`. Browser fixtures: `/private/var/folders/pz/b4070b651bvfc70h7cgvj8cr0000gn/T/media-compare-stage4-task4-YnAfsG`. Both retain the copied JAR, Session data and per-process logs; browser also retains its isolated Chrome profile. All raw logs/fixtures/report snapshots are disposable local evidence, not guaranteed permanent artifacts. No automatic cleanup/deletion was added and no personal media was opened, scanned or processed.
+
+### Remaining acceptance gaps and handoff
+
+The fresh-macOS-transport gap listed at the end of Part 2 is now closed for these supported internal APFS paths. No application failure occurred in these runs and no production correction is proposed. The following remain distinct from application defects:
+
+- External/removable APFS or unsupported-filesystem hardware, accessible Windows UNC/mapped network routes and directory volume mounts remain unqualified. Existing storage restrictions remain binding; absent hardware alone is not an observed defect.
+- Windows privileged symlinks remain skipped in the historical Windows evidence. macOS symlink tests passing here do not qualify Windows privileges. Ancestor-junction support and raw extended-prefix syntax remain undecided; conservative checks were unchanged. Windows long-path success remains unqualified; safe bounded refusal/preservation evidence is preserved.
+- Browser auto-open, manual visual/keyboard UX and non-ASCII Java/JAR/frontend installation paths remain unverified. Spaces in the copied JAR path were exercised. The new Session Unicode transport does not claim to solve installation-path encoding.
+- Actual timed browser expiry, catching the brief native CREATING/partial-write phase on refresh, hostile in-flight pathname/junction races, abrupt OS crashes and uncooperative native IO remain outside this evidence. Existing deterministic tests and ordinary shutdown do not establish universal native cleanup guarantees.
+- Production exFAT remains disabled and separately deferred; its active-work/native-handle acceptance requirements and protected original patches are untouched. npm advisory assessment remains separate. No Source authority was granted by encoding a path or by registering disposable test Sources.
+
+Changed repository files: `docs/SESSION_STAGE4_TASK4_ACCEPTANCE.md` (this appended evidence and current checkpoint pointer), `docs/STATUS.md` (current baseline, Part 3 results and one authoritative next step), and `README.md` (reconcile the Part 2 approved/pushed and Part 3 verification checkpoint). Earlier Windows evidence and historical failures remain intact. Architecture/data model/decisions are unchanged, so no speculative decision or schema update was added.
+
+Final handoff checks: `git status --short`, `git diff --check`, unchanged frontend manifest/lockfile, and `git diff --cached --exit-code` passed with only those three documentation files modified and no staged changes. HEAD and `origin/main` remain `72d780632dccbff352ea5114ce55af09e0b154b1` on `main`. **Stop for independent summary and actual-diff review, then owner disposition of remaining acceptance gaps. Nothing was staged, committed or pushed; no next milestone began and Stage 4 acceptance is not declared.**

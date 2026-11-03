@@ -2,9 +2,9 @@
 
 ## Current State
 
-Current implementation checkpoint: Session Startup and Management Stages 1–3, Stage 4 Tasks 1–3 and Task 4 Part 1 are independently reviewed, committed and pushed. Task 4 Part 2's Windows Unicode child-startup blocker has a focused local correction; platform test assumptions are corrected, authorized frontend dependencies are installed, and real Windows browser qualification has resumed successfully. All Part 2 application/test/documentation changes remain uncommitted and await independent summary/actual-diff review. **Stage 4 remains incomplete and is not finally accepted.**
+Current implementation checkpoint: Session Startup and Management Stages 1–3, Stage 4 Tasks 1–3, and Task 4 Parts 1–2 are independently reviewed, committed and pushed. Task 4 Part 3 has completed focused macOS regression and real packaged-application verification at the approved Part 2 baseline, with no application regressions found in the executed checks. Part 3 changes are documentation only, uncommitted and awaiting independent summary/actual-diff review. **Stage 4 remains incomplete and is not finally accepted.**
 
-The active qualification checkout is `D:\Dev\projects\ai-projects\media-compare-dev`, cloned directly into the verified-empty designated directory. `main`, HEAD and `origin/main` matched the owner-approved Part 1 SHA `ee1911abbe16798ca2d9c739fd37474d72addb90`; the new checkout was clean before qualification. The original Windows workspace and its protected patch were neither inspected nor modified. Earlier macOS paths and task-time Git/review states below are historical. Part 2 grants no staging, commit or push authorization.
+The active development checkout is `/Users/chris/Code/Personal/Projects/media-compare-dev`, branch `main`. On 2026-11-02 it was clean, including untracked files, at `ee1911abbe16798ca2d9c739fd37474d72addb90`, with no local commits beyond its existing `origin/main`. Fetch verified GitHub `main` at the owner-confirmed approved/pushed SHA `72d780632dccbff352ea5114ce55af09e0b154b1`; a single-commit fast-forward brought HEAD and `origin/main` to that SHA. No reset, clean, stash, rebase or force-update was used. Original Mac/Windows workspaces and their protected changes were neither inspected nor modified. Earlier task-time Git/review states below are historical.
 
 Stage 3 includes filesystem browsing, Open Existing Session, bounded filter validation, secured catalog forwarding and the asynchronous preparation/preflight/reveal timeout fix, including final reservation corrections. Real Windows React New/Open/retry/refresh and ordinary process/storage evidence are recorded below; privileged symlinks, accessible network/removable routes and automatic browser opening remain unverified. Optional Subfolder Scanning is implemented, validated and Mac-accepted.
 
@@ -13,6 +13,14 @@ Production exFAT remains disabled in this clone, verified in `WindowsExfatSuppor
 The original Mac and Windows workspaces retain the protected 11-file uncommitted activation/test patch according to the recorded deferral; those workspaces were not inspected or modified here, and their earlier Git checkpoints remain historical until reverified. New development must not include or ship that unapproved patch.
 
 The milestone sections below preserve implementation and validation history, including task-time Git states and recommendations. They do not override this checkpoint or the authoritative [Next Recommended Step](#next-recommended-step).
+
+### Stage 4 Task 4 Part 3 — macOS cross-platform verification (2026-11-02)
+
+See [Part 3 of the acceptance report](SESSION_STAGE4_TASK4_ACCEPTANCE.md#part-3--macos-cross-platform-verification-2026-11-02) for exact commands, suite counts, retained evidence and limits. The existing 17-suite backend gate plus `CatalogChildCommandTests` passed **122 tests: 120 passed, zero failures/errors, two Windows-only skips**. The frontend five-file gate passed **52 tests, zero failures/skips**; production build, lint and offline JAR packaging passed using installed tools/dependencies. No dependency installation or version change was needed.
+
+Real packaged managers/catalog children passed ASCII, spaces/punctuation and Japanese/emoji Session paths on disposable internal APFS: exact decoded path, RUNNING/alive readiness, matching health forwarding, stale-generation rejection, ordinary shutdown with actual child disappearance, ten migrations, SQLite integrity/foreign keys, fresh-generation reopen and preserved Source/unknown-file data. The existing macOS Stage 4 Chrome harness also passed real New/Open, collisions, duplicate delivery, lock-induced failure, explicit retry, refresh/restart, catalog exit and data preservation. Its discovery-outage scenario remains explicitly simulated transport with otherwise real execution. All fixtures/logs are retained; no personal media or exFAT activation was used.
+
+This closes the fresh-macOS-transport execution gap. External/removable/network storage, Windows privileged symlinks and remaining namespace/alias policy decisions, browser auto-open/manual visual/keyboard checks, non-ASCII installation paths, native abrupt-loss/in-flight-race behavior and the other report limits remain unverified or undecided. Passing scoped checks does not establish final Stage 4 acceptance. Next: independent review of Part 3's summary and documentation diff, followed by owner disposition of remaining acceptance gaps; do not begin another milestone.
 
 ### Stage 4 Task 4 Part 2 — Windows blocker corrections and resumed qualification (2026-10-30)
 
@@ -577,9 +585,9 @@ Documentation reconciliation (2026-10-26) corrected the verified Stage 3 Git che
 
 ## Next Recommended Step
 
-Independently review Task 4 Part 2's correction summary and actual diff, including all untracked qualification tests/helpers and the Windows browser harness. Assess the focused path-transport correction, test portability corrections, native/browser evidence and remaining permission/hardware/policy limits. Any additional correction or acceptance decision requires owner review; final Stage 4 acceptance is not granted by passing tests. Do not stage, commit, push or begin another milestone under the current authorization.
+Independently review Task 4 Part 3's macOS verification summary and actual documentation diff. Then obtain owner disposition of the acceptance report's remaining qualification gaps and undecided policies before any final Stage 4 acceptance decision or separately scoped work. Part 2 is approved/pushed; Part 3 verification does not grant final acceptance. Follow the separate review/commit/SHA/push gates in `AGENTS.md`; do not stage, commit, push or begin another milestone under the current authorization.
 
-Session Startup and Management remains the first approved roadmap priority. Stages 1–3, Stage 4 Tasks 1–3 and Task 4 Part 1 are approved/pushed; Part 2 has uncommitted blocker corrections and qualification evidence awaiting independent review. The remaining roadmap is unchanged:
+Session Startup and Management remains the first approved roadmap priority. Stages 1–3, Stage 4 Tasks 1–3 and Task 4 Parts 1–2 are approved/pushed; Part 3 verification evidence is uncommitted and awaits independent review. The remaining roadmap is unchanged:
 
 1. Session Startup and Management.
 2. Library search, sorting, and filtering.
