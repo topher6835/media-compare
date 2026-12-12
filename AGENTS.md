@@ -24,6 +24,14 @@ Tests should cover meaningful behavior and important failure cases. Do not add t
 
 Use Codex deliberately for meaningful implementation work. Straightforward work may be handled manually when that conserves usage without compromising correctness.
 
+### Keeping work focused
+
+Use the [roadmap](docs/ROADMAP.md) for sequencing and [current status](docs/STATUS.md) for the next action. Prefer small tasks that improve a user's ability to find, compare or review media safely. State the user-visible outcome or concrete risk and the stopping point. Defer speculative abstractions and unrelated edge cases. Preserve original-file safety, ownership, recovery and acceptance requirements.
+
+When preparing a Codex prompt, include the target machine, recommended model and reasoning level, a rough elapsed-time range and major uncertainties. Warn about potentially multi-hour runs up front. Identify manual checks separately so the owner can plan around them.
+
+Use focused tests for routine changes. Broaden coverage for shared contracts, high-risk work and release milestones. Reuse applicable recorded evidence and explain why a costly rerun is needed. Keep every mandatory acceptance gate. Report simulated, skipped and unverified scenarios separately.
+
 ## Codex Model Selection
 
 Prefer the least expensive model that can reliably complete the task. Select reasoning effort according to actual complexity and risk:
@@ -89,7 +97,8 @@ Mode: <discussion only, or exact implementation authorization>.
 Remain in discussion unless implementation is explicitly authorized.
 
 ChatGPT: verify the latest owner-approved pushed SHA in connected topher6835/media-compare (main).
-Retrieve AGENTS.md and docs/STATUS.md first; then README.md and docs/DECISIONS.md as relevant.
+Retrieve AGENTS.md and docs/STATUS.md first. Consult docs/ROADMAP.md for priorities.
+Read README.md and docs/DECISIONS.md as relevant.
 Consult docs/ARCHITECTURE.md and docs/DATA_MODEL.md as relevant.
 GitHub omits uncommitted local work; Codex inspects local documentation and implementation.
 If GitHub is unavailable, report it and request needed documents/verified context; never claim unread access.
@@ -121,6 +130,8 @@ Document responsibilities:
 - `AGENTS.md`: Persistent development instructions, workflow, safety rules, and approval gates.
 - `README.md`: Accurate project overview, supported functionality, setup, and operating instructions.
 - `docs/STATUS.md`: Current implementation checkpoint, validation state, outstanding work, and authoritative next step.
+- `docs/ROADMAP.md`: Ordered product priorities, V1 outcomes and open review findings. Update when priorities or dispositions change.
+- `docs/STATUS_HISTORY.md`: Archived checkpoint and prior evidence. Keep the active status concise and link to detailed reports instead of repeating them.
 - `docs/DECISIONS.md`: Durable approved technical/product decisions and rationale where recorded.
 - `docs/ARCHITECTURE.md`: Actual architecture and boundaries, with planned designs clearly distinguished.
 - `docs/DATA_MODEL.md`: Implemented persistence structures and contracts, with future models clearly identified.

@@ -2,9 +2,23 @@
 
 This file records decisions already made. It distinguishes the reviewed V1 implementation target from behavior and architecture that remain open.
 
+## Product priorities (2026-12-12)
+
+Finish Stage 4 safety and acceptance, then prioritize Windows exFAT/VeraCrypt Source support for V1. This updates the October 22 scheduling decision. All [Slice 6 acceptance requirements](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#mandatory-remaining-gates-and-evidence-gaps) and separate activation approval still apply. Keep production disabled until the authorized activation step. See the [roadmap](ROADMAP.md) for the full sequence.
+
+Users can maintain multiple independent Session folders and choose one at startup. Only one catalog runs per manager. The user controls VeraCrypt mounting and dismounting. Media Compare must never dismount drives. For initial Windows qualification, use only disposable, non-sensitive images in dedicated Source folders and a separate temporary standard Session on NTFS. Future macOS exFAT use is outside this qualification.
+
+## Private Sessions
+
+**Planned and deferred.** When the encrypted Source is dismounted, the entire Private Session must become inaccessible, including results for unencrypted Sources in the same Session. After remounting, require explicit reopening and fresh Source checks. Close the Session before manual dismount.
+
+Protect the catalog, indexes, metadata, paths, previews and temporary artifacts together. Exclude Private Sessions from Recents and prevent sensitive information from persisting in application logs or browser storage. Plan for the entire PC, including OS-managed caches, paging, hibernation and crash artifacts. Comprehensive Windows privacy validation is deferred. No guarantee of zero recoverable traces has been established.
+
+Storage layout and enforcement remain undecided. A separate encrypted NTFS container is one option. Dismounting a Source would leave a separately mounted container accessible, so that option alone cannot meet the requirement. Standard Sessions can retain readable data after dismount. Keep private media out of the initial workflow.
+
 ## Session Startup and Management (Stages 1–3 implemented; remaining workflows planned)
 
-- Make this the first remaining product-development priority, ahead of Library search, sorting, and filtering. Stage 1 implements the startup foundation with disabled Session actions; Stage 2 adds internal catalog child supervision. Stage 3 adds React filesystem browsing and functional Open Existing Session. Stage 4 Tasks 1–2 add safe creation and management integration; Task 3 implements the React New Session interface, independently approved through corrected actual diff review, committed and pushed at `684caf85e4504627a1e8ece647e66ba8a052a3c9`; Recents, deletion and switching remain future work.
+- Stages 1–3 introduced Session-independent startup, catalog child supervision, filesystem browsing and Open Existing Session. Stage 4 added safe creation, management integration and React New Session. See [current status](STATUS.md) for acceptance. Recents, deletion and switching UI remain planned.
 - At startup, offer a user-friendly New Session or Open Session choice and a Recent Sessions list. Normal Session selection must not require Terminal commands or environment-variable configuration.
 - New Session lets the user choose its saved location and preserves the existing Session structure, catalog ownership and separation from original Source files. Open Session allows browsing to an existing Session folder, preserves its catalog and analysis data, and validates compatibility and integrity using existing application contracts.
 - Recents provides convenient reopening, removal of individual entries and clearing the whole list. Removing or clearing history never deletes Session data or original media; moved or unavailable Sessions must be handled gracefully.
@@ -65,7 +79,7 @@ This file records decisions already made. It distinguishes the reviewed V1 imple
 - Enforce the existing local-NTFS-only Session policy in the shared Windows storage gate, including Open/CLI: require native fixed/removable drive evidence and a matching ordinary drive root, rather than NTFS type alone. No Source authority or exFAT policy changes.
 - Keep the latest failed opening readable while an unexpired RESERVED retry depends on it for refresh recovery. End that dependency pin on submission, supersession or reservation expiry; retain the 64-record bound and no-replay/restart contracts. These corrections and macOS validation do not establish native Windows or final Stage 4 acceptance; see [the report](SESSION_STAGE4_TASK4_ACCEPTANCE.md).
 
-Part 1 is the approved/pushed `ee1911abbe16798ca2d9c739fd37474d72addb90` checkpoint. Part 2's initial native Windows failures and authorized local corrections are preserved in [the separate evidence](SESSION_STAGE4_TASK4_ACCEPTANCE.md#part-2--native-windows-qualification). The correction encodes only the private Session-path argument as tagged UTF-8/Base64URL ASCII, then strictly decodes it before existing validation, because the Windows Java launcher corrupted raw Japanese arguments before main. No authority, filesystem-policy, schema or dependency-version decision changes. Ancestor-junction support and raw extended-prefix syntax policy remain undecided; diagnostic tests must not impose acceptance of junctions or new lexical rejection rules. Corrections and final acceptance require separate review; production exFAT stays disabled.
+Part 1 is the approved/pushed `ee1911abbe16798ca2d9c739fd37474d72addb90` checkpoint. Part 2's initial native Windows failures and authorized local corrections are preserved in [the separate evidence](SESSION_STAGE4_TASK4_ACCEPTANCE.md#part-2--native-windows-qualification). The correction encodes only the private Session-path argument as tagged UTF-8/Base64URL ASCII, then strictly decodes it before existing validation, because the Windows Java launcher corrupted raw Japanese arguments before main. No authority, filesystem-policy, schema or dependency-version decision changes. Ancestor-junction support and raw extended-prefix syntax policy remain undecided; diagnostic tests must not impose acceptance of junctions or new lexical rejection rules. The Windows correction and macOS verification have completed review and publication. Final Stage 4 acceptance remains separate. Production exFAT stays disabled.
 
 ## Optional Subfolder Scanning (2026-10-22)
 
@@ -74,6 +88,8 @@ Part 1 is the approved/pushed `ee1911abbe16798ca2d9c739fd37474d72addb90` checkpo
 - Compare effective scope during request-key replay and retain the original value for uncertain retries. Restrict limited-scan metadata content and occurrence selection to that scan's completed positive generation. Preserve existing interrupted-Job failure recovery and production exFAT deferral.
 
 ## Slice 6 approval deferred (2026-10-22)
+
+Historical scheduling decision. The [December priorities](#product-priorities-2026-12-12) bring qualification forward while preserving all evidence, safety gates and workspace protections.
 
 - Resume general product development in the new Mac clone at `/Users/chris/Code/Personal/Projects/media-compare-dev`, initially verified on `main` at `f4c40db` with production exFAT disabled. The original Mac and Windows workspaces retain the protected 11-file uncommitted activation/test patch; their previously reported Git checkpoints are historical until reverified. Do not accidentally include or ship the unapproved patch in new feature development.
 - Defer final Slice 6 production approval, not its requirements: Slice 6 remains incomplete, including mandatory active-work release and native handle closure. Completed automated, functional and VeraCrypt acceptance evidence remains valid and should not be repeated without a specific reason. Revisit approval separately and reconcile existing evidence before deciding whether additional validation is necessary.
@@ -543,7 +559,7 @@ The V5-only behavior below records the sequence that preceded the V6 cutover. Th
 
 - The user-facing Session folder is the portable top-level workspace. It owns one SQLite `catalog.db`, its `.lock` sidecar, and `cache/previews`; original media stays at Source locations outside the Session. A closed Session can be moved or copied as a folder.
 - `session.json` initially contains exactly `type: media-compare-session` and `formatVersion: 1`. It stores neither its own absolute path nor a Session UUID. No internal catalog UUID or `session_id` catalog column is introduced. Copying a closed Session needs no identity rewrite.
-- Exactly one Session/catalog is active during a catalog runtime. The backend selects an existing valid Session explicitly with `media-compare.session-root`, derives its database and preview roots, and fails startup when selection is absent or invalid. An isolated test-only catalog override preserves existing catalog tests. Controlled restart/reinitialization remains preferred over live DataSource swapping; Session picker, Recents, and registry are future work.
+- Exactly one Session/catalog is active during a catalog runtime. The backend selects an existing valid Session explicitly with `media-compare.session-root`, derives its database and preview roots, and fails startup when selection is absent or invalid. An isolated test-only catalog override preserves existing catalog tests. Controlled restart/reinitialization remains preferred over live DataSource swapping. New and Open now provide Session selection. Recents and a registry remain future work.
 - This decision supersedes the older proposed Catalog-as-workspace identity/registry boundary. Existing V1–V9 catalog schema and Source/LocationContext identities remain unchanged.
 
 ## Disposable Session Lifecycle and Source Isolation

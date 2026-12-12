@@ -2,9 +2,11 @@
 
 ## Implementation Status
 
-The active `media-compare-dev` clone implements Session Startup and Management Stages 1–3, including the filesystem browser, Open Existing Session, secured single-child forwarding and the bounded asynchronous preparation/preflight/reveal lane. Stage 4 Task 1 implements the backend named Session creation foundation; Task 2 adds management reservation, creation, automatic opening and explicit opening retries. Task 3 adds the React New Session workflow with retained-operation recovery and matching-generation Sources navigation. Tasks 1–3 and Task 4 Part 1's safety/recovery corrections are independently reviewed, committed and pushed. Part 2's Windows Unicode launch correction, test portability changes and native/browser evidence are local and awaiting independent review; see [the correction follow-up](SESSION_STAGE4_TASK4_ACCEPTANCE.md#windows-blocker-corrections-and-resumed-qualification-2026-10-30). Stage 4 remains incomplete and not finally accepted. Management starts without a Session; only its catalog child owns Session locking, SQLite/Flyway, recovery, workers and Source authority. Direct Spring/Vite catalog development remains available. Recents, deletion and switching UI remain planned. See [STATUS.md](STATUS.md#current-state) for Git/review state and validation limits.
+Management starts without a Session. The browser supports New and Open, creation progress, recovery and explicit opening retries. A single supervised Spring catalog child owns Session locking, SQLite/Flyway, recovery, workers and Source authority. Catalog requests are pinned to the current launch. Direct Spring/Vite development remains available. Recents, switching and deletion UI remain planned.
 
-Production exFAT is disabled in this clone (`WindowsExfatSupport.PRODUCTION.available()` is false). The integrated exFAT contracts below remain implemented behind that gate. Historical activation/testing in the original workspaces does not enable this clone or establish production approval; the protected uncommitted activation/test patch remains separate.
+The [Windows Unicode correction](SESSION_STAGE4_TASK4_ACCEPTANCE.md#windows-blocker-corrections-and-resumed-qualification-2026-10-30) and [macOS regression checks](SESSION_STAGE4_TASK4_ACCEPTANCE.md#part-3--macos-cross-platform-verification-2026-11-02) are recorded on main. See [current status](STATUS.md#current-state) for outstanding Stage 4 acceptance work and the [roadmap](ROADMAP.md) for priorities.
+
+Windows exFAT Source support is a V1 priority. Production access remains disabled (`WindowsExfatSupport.PRODUCTION.available()` is false). The integrated contracts below remain behind that gate. The protected activation/test patch in the original workspaces remains separate.
 
 Slice 6 integrates the approved public exFAT workflow. `SourceAuthorityProjection` reads persisted profile/binding history and the exact current catalog/registry scope only; GET/list never probes, prepares or repairs authority. Source responses are non-cacheable. Explicit Prepare retains the Slice 3 no-change reacquisition semantics; invalid retained authority is revoked and fails that request before replacement. Exact-UUID release delegates to the registry's existing bounded drain and returns updated projection, RELEASED/DRAINING and other-volume-window evidence.
 
@@ -83,12 +85,12 @@ Cleanup preflight and reveal classify strict persisted exFAT evidence before ori
 
 ## Architectural Style
 
-Media Compare will begin as a modular monolith:
+Media Compare uses a modular monolith.
 
 - One Spring Boot backend.
 - One React frontend.
 - One active Session with one SQLite catalog in the current implementation.
-- No microservices, message queues, Docker requirement, or separate worker process initially.
+- The management service supervises the catalog process. Background analysis runs inside the catalog process.
 
 Responsibilities remain meaningfully separated inside the applications without creating elaborate layered architecture. The initial responsibility areas are catalog/indexing, scanning/reconciliation, analysis, matching, jobs/progress, organization/manual decisions, filesystem operations, media tooling, and AI integrations.
 
@@ -390,6 +392,14 @@ Management shutdown closes admission, interrupts creation and waits up to 30 sec
 `SessionStartupPage` and `NewSessionPanel` coordinate read-only parent browsing, naming, progress, recovery and explicit retry. New starts the existing browser at discovered Home, independently of Session-manifest validation; Open retains its validation and explicit location choice. No last-used folder is stored. The controller sets a synchronous busy guard, reserves, retains the handle in document memory and optional session storage, then submits immutable input once. Lost responses trigger discovery/read recovery, never automatic replay. RESERVED creation input is submitted only by deliberate action, with bound input retained unchanged. Retry uses a separate handle reserved against the exact latest failed attempt; recovered eligible retry reservations also require explicit submission. Stale sibling reservations stay inert, and ambiguous siblings require inspection/manual Open.
 
 Storage contains only runtime/root/attempt IDs and at most 64 dismissed root IDs, no credentials, names or paths. With storage disabled, unique server-discovered work can be recovered; multiple unidentified roots require explicit selection. Expired handles/runtime changes block replay and explain manual inspection. Returning to startup explicitly detaches/acknowledges recovery; active work and child liveness still block admission. No browser storage scheme can reconstruct expired/restarted operations when identifiers are lost. If creation discovery/detail polling is unavailable while management status remains available, explicit acknowledgment enters document-local manual Open recovery. This preserves operation evidence and keeps New disabled. Known active work and catalog lifecycle checks still block Open, with backend admission as final authority. Attachment through this path requires the exact launch returned by successful manual Open plus current RUNNING/alive status and existing generation rules; no automatic Sources navigation occurs. Server retention, original filesystem safety and native Windows qualification limits remain those of Tasks 1–2. Stage 4 remains incomplete pending final safety review/acceptance.
+
+### Session storage and privacy boundaries
+
+A Source supplies original files. A standard Session retains its own database and previews on supported local APFS or NTFS storage. Releasing a Source's live read authority or manually dismounting it leaves previously derived data in the Session. The Windows exFAT integration concerns Source reads only. The user controls VeraCrypt.
+
+The planned [Private Session](DECISIONS.md#private-sessions) would protect a whole catalog, including results derived from other drives. Its storage, browser behavior and dismount handling still need design and validation. No privacy mode exists in this implementation.
+
+Keep Session folders separate. The Source overlap guard checks Sources against the selected workspace. It does not protect an independent Session nested inside another Session's recursively deleted cache. See [open review findings](ROADMAP.md#review-findings).
 
 ### Catalogs and Location Contexts
 
