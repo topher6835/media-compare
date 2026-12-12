@@ -1,5 +1,19 @@
 # Media Compare Agent Guide
 
+## Mandatory Workspace Verification
+
+At the start of every work session, verify the workspace before making any changes. The authorized development checkouts are:
+
+- macOS — `/Users/chris/Code/Personal/Projects/media-compare-dev`
+- Windows — `D:\Dev\projects\ai-projects\media-compare-dev`
+
+1. Verify that the absolute working directory and Git repository root both match the authorized checkout for the current machine and the checkout expected for the task.
+2. Verify that the configured Git remote points to `topher6835/media-compare` and that the current branch matches the branch authorized for the task.
+3. Verify the full `HEAD` commit SHA against the applicable owner-approved baseline for the task.
+4. Check the working-tree status, including staged, unstaged and untracked files. Preserve previously authorized uncommitted changes during follow-up work. A clean working tree is only required when no in-progress changes are expected.
+
+If any required check cannot be verified or reveals an unexpected discrepancy, stop and report it before doing implementation work. Do not automatically switch checkouts or perform corrective Git operations. Do not inspect, modify or synchronize the protected original `media-compare` workspaces, which contain uncommitted exFAT work.
+
 ## Purpose and Sources of Truth
 
 This repository is the fresh v2 Media Compare project. The repository and its durable documentation are the authority for implemented technical state. A separate planning/ideas ChatGPT conversation is the authority for high-level product decisions.
