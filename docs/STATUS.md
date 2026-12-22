@@ -2,13 +2,13 @@
 
 ## Current State
 
-**Stage 4 is implemented and awaiting owner acceptance. Manual testing has not started.** The implementation and qualification baseline for this update is [9487ce6](https://github.com/topher6835/media-compare/commit/9487ce6434a32225f02c99fada905be6d90f5817). This December 12, 2026 planning update changes documentation only. Verify the current remote and local checkout before starting work.
+**Stage 4 remains incomplete.** The nested Session safety correction is implemented locally against approved, pushed `main` baseline `c92a0092b41cb66f67977ebdc8f71846d4fbcf79`. Summary review is complete. The initial diff review requested a correction for directories named `session.json`. The corrected changes remain uncommitted and unpushed. Manual acceptance has not started.
 
 Session Startup and Management Stages 1–3 and all four Stage 4 tasks have passed their separate review and Git steps. The Windows Unicode startup fix reached `main` in [72d7806](https://github.com/topher6835/media-compare/commit/72d780632dccbff352ea5114ce55af09e0b154b1). The macOS verification report followed in `9487ce6`. Earlier task-time Git states are [archived](STATUS_HISTORY.md).
 
 ## Next Recommended Step
 
-**Scope a focused Session safety fix for owner authorization.** First reproduce the nested Session risk with disposable fixtures. Check both New Session and CLI creation, and guard deletion of existing layouts before any files are removed. Verify that another Session and its catalog survive, including when the inner Session is active. Keep ordinary sibling Sessions working. The [review findings and follow-up order](ROADMAP.md#review-findings) include a separate recovery fix before manual acceptance.
+**Independently review the complete corrected diff including untracked `SessionNesting.java`.** Follow the separate Git gates in AGENTS.md. The [creation-history outage defect](ROADMAP.md#review-findings) remains open before manual acceptance.
 
 ## What Currently Works
 
@@ -17,6 +17,12 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 - Review SHA-256 matches, image metadata, JPEG/PNG thumbnails, Library Items and Groups, exact-copy details and read-only cleanup checks. macOS has Finder reveal. Cleanup plans are transient and never authorize changes to originals.
 
 ## Validation and remaining work
+
+December 21, 2026 macOS fixtures reproduced both creation paths and successful outer deletion with idle and owned inner catalogs before correction. The corrected CLI and New reject nesting and CLI deletion checks the full managed cache under ownership. Existing Open remains available. See [recovery guidance](../README.md#nested-sessions).
+
+Follow-up on macOS reproduced blocked sibling creation and partial CLI and New directories named `session.json`. Creation now allows verified ordinary directories at that name. Cache deletion remains conservative. All 67 tests in `SessionTests`, `SessionCreationServiceTests` and `SessionCreationOperationsTests` passed with no skips.
+
+Before this follow-up, focused offline backend validation including loopback management HTTP, startup, ownership, filesystem and Source isolation passed 92 of 93 tests with zero failures or errors. The real Windows NTFS file check skipped. Verify nesting, locked inner catalogs and reparse routes on native Windows before acceptance. Windows simulations do not qualify NTFS. No frontend changes or new browser qualification.
 
 The [Stage 4 report](SESSION_STAGE4_TASK4_ACCEPTANCE.md) retains initial failures, corrections, commands, skipped cases and the distinction between real execution and simulated transport faults.
 

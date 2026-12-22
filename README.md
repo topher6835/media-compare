@@ -113,6 +113,12 @@ Stage 4 Task 1 also provides `SessionCreationService` for a named direct child u
 
 Select that existing folder through the `MEDIA_COMPARE_SESSION_ROOT` environment variable. The backend fails startup if no valid Session is selected. Start the backend from `backend/`.
 
+#### Nested Sessions
+
+Choose a separate folder for each Session. Siblings can share a parent. New and CLI creation refuse locations inside another Session or where ancestor manifest checks are inconclusive. CLI deletion stops before cleanup if the managed cache contains a possible nested Session, a catalog or unsafe entries.
+
+For an existing nested layout, stop both runtimes and back up both complete folders before changing anything. Copy the closed inner Session with all its contents to an independent location outside every Session and Source. Open and verify the copy before considering any manual removal. Open still validates existing Sessions normally. There is no automatic relocation or repair. Leave uncertain files in place and avoid outer deletion until the layout is resolved.
+
 For disposable real-data testing, register and scan an external Source after startup, then stop the backend before deleting the Session. A Source root cannot contain the Session or be inside it; registration returns `400` with `SOURCE_OVERLAPS_SESSION` if they overlap. Original media stays outside the Session. Delete with `java -jar target/media-compare-0.0.1-SNAPSHOT.jar session delete "/path/to/My Session"` (use `target\...jar` and a Windows path on Windows). The command refuses an active catalog, removes only recognized Session-owned data, and leaves any unknown files placed directly in the Session folder untouched. It reports an error if those files prevent folder removal. Direct catalog development selects the Session through the environment variable; management mode provides the Open Existing Session browser described above. Session creation is also available through management New Session; deletion still uses the CLI.
 
 macOS/Linux:

@@ -28,9 +28,15 @@ final class SessionDeletion {
             for (String name : SQLITE_SIDECARS) requireRegularIfPresent(root.resolve(name));
             requireRegularIfPresent(session.catalogPath());
             requireRegularIfPresent(root.resolve("catalog.db.lock"));
-            checkCache(root.resolve("cache"));
+            Path cache = root.resolve("cache");
+            try {
+                walkCache(cache, false);
+            } catch (IOException | SecurityException failure) {
+                throw new IOException("Deletion refused. Cannot exclude a nested Session or unsafe cache entry. "
+                        + "Check access and preserve any nested Session outside this folder before retrying.", failure);
+            }
 
-            deleteCache(root.resolve("cache"));
+            walkCache(cache, true);
             for (String name : SQLITE_SIDECARS) Files.deleteIfExists(root.resolve(name));
             Files.deleteIfExists(session.catalogPath());
             Files.delete(session.manifestPath());
@@ -55,31 +61,9 @@ final class SessionDeletion {
         }
     }
 
-    private static void checkCache(Path cache) throws IOException {
-        if (!Files.exists(cache, LinkOption.NOFOLLOW_LINKS)) return;
-        Files.walkFileTree(cache, new SimpleFileVisitor<>() {
-            @Override
-            public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
-                    throws IOException {
-                if (!attributes.isDirectory() || HostFileSystems.current().unsafeElement(directory, attributes)) {
-                    throw new IOException("Session cache contains an unsafe directory: " + directory);
-                }
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes)
-                    throws IOException {
-                if (!attributes.isRegularFile() || HostFileSystems.current().unsafeElement(file, attributes)) {
-                    throw new IOException("Session cache contains an unsafe entry: " + file);
-                }
-                return FileVisitResult.CONTINUE;
-            }
-        });
-    }
-
-    private static void deleteCache(Path cache) throws IOException {
-        if (!Files.exists(cache, LinkOption.NOFOLLOW_LINKS)) return;
+    // Complete a read-only pass under ownership, then repeat checks during removal.
+    private static void walkCache(Path cache, boolean delete) throws IOException {
+        if (Files.notExists(cache, LinkOption.NOFOLLOW_LINKS)) return;
         Files.walkFileTree(cache, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
@@ -87,16 +71,21 @@ final class SessionDeletion {
                 if (!attributes.isDirectory() || HostFileSystems.current().unsafeElement(directory, attributes)) {
                     throw new IOException("Session cache changed during deletion: " + directory);
                 }
+                SessionNesting.checkCacheDirectory(directory);
                 return FileVisitResult.CONTINUE;
             }
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attributes)
                     throws IOException {
-                if (!attributes.isRegularFile() || HostFileSystems.current().unsafeElement(file, attributes)) {
+                if (file.equals(cache) || !attributes.isRegularFile()
+                        || HostFileSystems.current().unsafeElement(file, attributes)) {
                     throw new IOException("Session cache changed during deletion: " + file);
                 }
-                Files.delete(file);
+                if (delete) {
+                    SessionNesting.checkCacheDirectory(file.getParent());
+                    Files.delete(file);
+                }
                 return FileVisitResult.CONTINUE;
             }
 
@@ -104,7 +93,7 @@ final class SessionDeletion {
             public FileVisitResult postVisitDirectory(Path directory, IOException failure)
                     throws IOException {
                 if (failure != null) throw failure;
-                Files.delete(directory);
+                if (delete) Files.delete(directory);
                 return FileVisitResult.CONTINUE;
             }
         });

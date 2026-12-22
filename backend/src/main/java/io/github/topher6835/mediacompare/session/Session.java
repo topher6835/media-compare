@@ -40,18 +40,7 @@ public final class Session {
         HostFileSystems.current().requireSessionStorage(root);
         requireDirectory(root, "Session root");
         Path manifest = child(root, "session.json");
-        requireRegularFile(manifest, "Session manifest");
-        JsonNode document;
-        try {
-            // The manifest is tiny and fixed-format. Bound reads even if a selected file changes size.
-            try (var input = Files.newInputStream(manifest, LinkOption.NOFOLLOW_LINKS)) {
-                byte[] bytes = input.readNBytes(65_537);
-                if (bytes.length > 65_536) throw new IOException("Session manifest is too large");
-                document = JSON.readTree(bytes);
-            }
-        } catch (JacksonException exception) {
-            throw new IOException("Invalid Session manifest JSON: " + manifest, exception);
-        }
+        JsonNode document = readManifest(manifest);
         if (document == null || !document.isObject()) {
             throw new IOException("Session manifest must be a JSON object: " + manifest);
         }
@@ -77,9 +66,22 @@ public final class Session {
         return new Session(root);
     }
 
+    static JsonNode readManifest(Path manifest) throws IOException {
+        requireRegularFile(manifest, "Session manifest");
+        // Bound reads even if a selected file changes size.
+        try (var input = Files.newInputStream(manifest, LinkOption.NOFOLLOW_LINKS)) {
+            byte[] bytes = input.readNBytes(65_537);
+            if (bytes.length > 65_536) throw new IOException("Session manifest is too large");
+            return JSON.readTree(bytes);
+        } catch (JacksonException exception) {
+            throw new IOException("Invalid Session manifest JSON: " + manifest, exception);
+        }
+    }
+
     public static Session create(Path selectedRoot) throws IOException {
         Path root = normalizedRoot(selectedRoot);
         HostFileSystems.current().requireSessionStorage(root);
+        SessionNesting.checkParent(root.getParent());
         if (Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
             requireDirectory(root, "Session root");
         } else {
@@ -100,6 +102,7 @@ public final class Session {
                 throw new FileAlreadyExistsException("Session target is not empty: " + root);
             }
         }
+        SessionNesting.checkParent(root.getParent());
         check.check();
         Files.writeString(child(root, "session.json"), MANIFEST,
                 StandardOpenOption.CREATE_NEW, LinkOption.NOFOLLOW_LINKS);

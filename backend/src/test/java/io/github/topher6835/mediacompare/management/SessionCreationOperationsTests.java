@@ -30,6 +30,39 @@ import org.junit.jupiter.api.io.TempDir;
 class SessionCreationOperationsTests {
     @TempDir Path directory;
 
+    @Test void manifestNamedSessionCompletesCreationBeforeOpening() throws Exception {
+        try (var fixture = new Fixture(SessionCreationActions::create)) {
+            String id = fixture.reserve();
+            fixture.operations.submit(id, input("session.json"));
+            var result = await(fixture.operations, id, entry -> !"CREATING".equals(entry.get("state")));
+            assertEquals("OPENING", result.get("state"));
+            Path target = directory.resolve("session.json");
+            assertEquals(target.toRealPath(), Session.open(target).root());
+            assertEquals(1, fixture.starts.get());
+        }
+    }
+
+    @Test void nestedParentIsRejectedWithoutLaunchOrReplay() throws Exception {
+        Session outer = Session.create(directory.resolve("outer"));
+        Path previews = Files.createDirectories(outer.previewCacheRoot());
+        try (var fixture = new Fixture(SessionCreationActions::create)) {
+            for (Path parent : List.of(outer.root(), previews)) {
+                String id = fixture.reserve();
+                var input = new SessionCreationOperations.Input(parent.toString(), "Nested");
+                fixture.operations.submit(id, input);
+                var result = await(fixture.operations, id, entry -> !"CREATING".equals(entry.get("state")));
+                assertEquals("REJECTED", result.get("state"));
+                assertEquals("CREATION_REJECTED", result.get("errorCode"));
+                assertEquals(false, result.get("directoryCreated"));
+                assertTrue(result.get("message").toString().contains("outside"));
+                assertEquals("REJECTED", fixture.operations.submit(id, input).get("state"));
+                assertFailure(409, "OPERATION_INPUT_CHANGED", () -> fixture.operations.submit(id, input("Other")));
+                assertFalse(Files.exists(parent.resolve("Nested")));
+                assertEquals(0, fixture.starts.get());
+            }
+        }
+    }
+
     @Test void reservationDiscoveryCreationAndReplayRetainActualResultWithoutInitializingCatalog() throws Exception {
         Path parent = directory.toRealPath();
         Files.writeString(parent.resolve("Café 日本"), "original");

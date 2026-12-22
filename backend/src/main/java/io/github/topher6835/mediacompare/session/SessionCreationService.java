@@ -69,6 +69,7 @@ public final class SessionCreationService {
             boolean mutationAttempted = false;
             try {
                 checkpoint.reached(Phase.BEFORE_CREATE, child);
+                SessionNesting.checkParent(parent);
                 revalidateParent(selectedParent, parentEvidence, host);
                 try {
                     mutationAttempted = true;
@@ -114,6 +115,9 @@ public final class SessionCreationService {
     }
 
     private static CreationFailure failure(Path path, boolean created, boolean mutationAttempted, Exception cause) {
+        if (!mutationAttempted && cause instanceof SessionNesting.UnsafeLocation) {
+            return new CreationFailure(cause.getMessage(), path, false, false, cause);
+        }
         String advice = created
                 ? "; initialization did not complete. The directory was not removed. Inspect it before retrying."
                 : "; creation was not confirmed. Inspect this location and check storage/permissions before retrying.";
