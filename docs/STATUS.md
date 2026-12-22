@@ -2,7 +2,7 @@
 
 ## Current State
 
-**Stage 4 remains incomplete.** On December 22, 2026, Windows `main` and `origin/main` matched `3c40063b8d47c72828f5dacf1041599b77748a40`, which includes the creation-history correction. Its prior review approval was not independently confirmed here. Both Session corrections passed [focused Windows verification](SESSION_STAGE4_TASK4_ACCEPTANCE.md#windows-verification-of-the-session-corrections). At the December 22 checkpoint the Windows tests and documentation were uncommitted. Independent review requested corrections. The revised continuous and restored outage scenarios and the strengthened junction preservation test passed locally. Independent approval of the corrections was outstanding at this checkpoint. Manual acceptance remains outstanding.
+**Stage 4 remains incomplete.** The Windows owner manual walkthrough passed on December 22, 2026. The walkthrough recorded unclear Session naming and insufficient visible feedback while opening an existing Session. Both Session corrections and their Windows verification are pushed at `43a2d89f9d68ac09f0a90371d93ea2e73109484f`. The macOS manual walkthrough and final owner acceptance remain outstanding.
 
 The nested Session safety correction, including the `session.json` directory follow-up, was independently reviewed and pushed in `f8edb72`.
 
@@ -10,7 +10,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Owner walkthrough of Stage 4 on Windows and macOS** after independent recheck and the separate [Git approvals](../AGENTS.md#mandatory-review-and-git-approval-process). Check automatic browser launch, keyboard navigation, visual behavior, New, Open, refresh and data-preserving reopen. Decide how to handle the [remaining gaps](SESSION_STAGE4_TASK4_ACCEPTANCE.md#remaining-acceptance-gaps-and-handoff) before acceptance.
+**Complete the owner manual walkthrough on macOS**, using the approved pushed baseline. Check automatic browser launch, keyboard navigation, New, Open, refresh, data-preserving reopen, and the Windows usability observations for naming and loading feedback. Then review remaining platform gaps and decide Stage 4 acceptance.
 
 ## What Currently Works
 
@@ -38,7 +38,7 @@ The [Stage 4 report](SESSION_STAGE4_TASK4_ACCEPTANCE.md) retains initial failure
 | macOS after the Windows fix | 120 passed, two Windows-only skips in the 122-test backend gate. |
 | Both hosts | 52 focused frontend tests per host, build, lint, packaging and scoped Chrome workflows passed. |
 
-These are prior runs. Final acceptance still needs manual browser checks and an owner decision on [remaining gaps](SESSION_STAGE4_TASK4_ACCEPTANCE.md#remaining-acceptance-gaps-and-handoff), including Windows ancestor junctions and extended paths. Keep current conservative behavior until decided. Unverified hardware, privileges, installation paths, expiry and crash/race cases remain unverified.
+These are prior runs. Final acceptance still needs macOS manual browser checks and an owner decision on [remaining gaps](SESSION_STAGE4_TASK4_ACCEPTANCE.md#remaining-acceptance-gaps-and-handoff), including Windows ancestor junctions and extended paths. Keep current conservative behavior until decided. Unverified hardware, privileges, installation paths, expiry and crash/race cases remain unverified.
 
 ## Known Limitations / Not Yet Implemented
 

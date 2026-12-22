@@ -6,7 +6,7 @@ The V1 goal is to compare images across local folders and a manually mounted Win
 
 | Order | Milestone | What to demonstrate |
 | --- | --- | --- |
-| 1 | Finish Stage 4 | Resolve the two Session findings below. Manually check browser launch, keyboard navigation, New, Open, refresh and data-preserving reopen on macOS and Windows. Record remaining limits and obtain owner acceptance. |
+| 1 | Finish Stage 4 | Resolve the two Session findings below. Windows owner manual walkthrough passed December 22, 2026. Complete the same browser launch, keyboard, New, Open, refresh and data-preserving reopen walkthrough on macOS. Review the naming and loading-feedback observations and remaining limits, then obtain owner acceptance. |
 | 2 | Complete Windows exFAT Source qualification | Reconcile past evidence, close the remaining Slice 6 gates, review the activation separately and obtain production approval. |
 | 3 | Simplify Session and Source selection | Make folder selection easy for users registering Sources. Complete essential Session management, including Recents and safe switching. Keep removing a history entry separate from deleting a Session. Review deletion UI separately. |
 | 4 | Check realistic workloads | Prevent duplicate metadata jobs after refreshing a limited scan. Measure indexing, memory, thumbnail refresh and first and subsequent Library pages with representative disposable collections. Use measurements to target changes. |

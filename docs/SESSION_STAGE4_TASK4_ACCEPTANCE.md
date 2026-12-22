@@ -572,3 +572,17 @@ The corrected Windows harness passed with exit 0. The full transcript is in `bac
 For temporary recovery, the harness waited for the successful Open response and picker dismissal, injected an unrelated running status, observed restored discovery and waited for the next sequential status poll. Navigation remained absent and the stored ID was empty. History was blocked again before normal status resumed.
 
 The strengthened `manifestNamedJunctionBlocksCreationAndCacheDeletionWithoutTouchingTarget` test passed with no skips. It checks directory inventories, the sibling thumbnail and outer catalog contents. The focused rerun replaced the Session suite XML with one test result. The 13-test result above was independently verified before this rerun. See `backend/target/stage4-dec-junction-recheck.log`. The original frontend build and packaged JAR were reused.
+
+
+## Windows owner manual walkthrough, December 22, 2026
+
+The owner completed a manual Windows walkthrough against pushed baseline `43a2d89f9d68ac09f0a90371d93ea2e73109484f` on fixed local NTFS. Fixtures were disposable and stored under the ignored backend target directory. The external drive was not used.
+
+- Automatic browser launch, keyboard navigation, New Session, Source registration, refresh, navigation, reopening and preservation of the registered `Test Photos` Source passed by owner report. The catalog was also inspected read-only after shutdown. SQLite integrity returned `ok`, there were no foreign-key violations, and exactly one `Test Photos` record remained.
+- During New, Session naming was unclear. The owner did not realize selecting the parent folder would lead to naming.
+- During Open, the owner observed no indication of activity and requested visible loading or busy feedback. Existing startup text did not provide sufficiently visible feedback in this walkthrough.
+- Ctrl+C initially appeared ineffective in both Codex launches and a manually opened PowerShell. The first manager was stopped explicitly and its catalog exited on its own. The owner reopened the Session and confirmed the Source was present. Closing a subsequent Java window ended both processes, but graceful shutdown was unconfirmed for that run.
+- With a manually opened PowerShell, the owner reported that Esc followed by Ctrl+C returned to the prompt both before and after opening a Session. After the active Session check, no matching manager, child or port 8081 listener remained. The cause of the earlier missed keystrokes remains unknown. Console selection was never confirmed.
+- In separate diagnostics, a standalone Java probe ignored a generated Ctrl+C event with the inherited console settings and responded when Ctrl+C was explicitly enabled. With a running catalog, a generated Windows Ctrl+C event produced manager exit 130 and catalog exit 0. These exit codes apply to the programmatic check.
+
+**Windows manual walkthrough result: PASS**, with the two usability observations above. The corresponding macOS manual walkthrough and final Stage 4 owner acceptance remain outstanding.
