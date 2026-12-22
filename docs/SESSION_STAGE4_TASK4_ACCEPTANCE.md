@@ -1,8 +1,8 @@
 # Session Stage 4 Task 4 — acceptance report
 
-The Part 1 sections below preserve the 2026-10-29 task-time evidence and review state. Part 1 was subsequently independently approved and pushed at `ee1911abbe16798ca2d9c739fd37474d72addb90`. See the separate [Part 2 native Windows qualification](#part-2--native-windows-qualification) for Windows evidence; the latest checkpoint below governs current disposition. No part grants final Stage 4 acceptance.
+The Part 1 sections below preserve the 2026-10-29 task-time evidence and review state. Part 1 was subsequently independently approved and pushed at `ee1911abbe16798ca2d9c739fd37474d72addb90`. See the separate [Part 2 native Windows qualification](#part-2--native-windows-qualification) for Windows evidence; the latest checkpoint below governs current disposition. The original reports predate owner acceptance.
 
-See [December Windows verification](#windows-verification-of-the-session-corrections) and [current status](STATUS.md) for the latest checkpoint. Parts 1 through 3 retain their historical evidence and dispositions. The Part 3 macOS report was committed in `9487ce6`. **Stage 4 remains incomplete.**
+See [December Windows verification](#windows-verification-of-the-session-corrections) and [current status](STATUS.md) for the latest checkpoint. Parts 1 through 3 retain their historical evidence and dispositions. The Part 3 macOS report was committed in `9487ce6`. **Stage 4 accepted December 22, 2026.** See the [owner decision](#macos-walkthrough-and-stage-4-acceptance).
 
 Date: 2026-10-29. Scope: integrated Session startup/Open/New safety review, focused corrections, macOS acceptance and Windows qualification planning. **Recommendation: Stage 4 must remain pending.** The macOS scenarios below pass; native Windows Session workflow qualification, independent review of these changes and final owner acceptance are outstanding. No final acceptance is inferred from tests or the existing pushed commits.
 
@@ -586,3 +586,13 @@ The owner completed a manual Windows walkthrough against pushed baseline `43a2d8
 - In separate diagnostics, a standalone Java probe ignored a generated Ctrl+C event with the inherited console settings and responded when Ctrl+C was explicitly enabled. With a running catalog, a generated Windows Ctrl+C event produced manager exit 130 and catalog exit 0. These exit codes apply to the programmatic check.
 
 **Windows manual walkthrough result: PASS**, with the two usability observations above. The corresponding macOS manual walkthrough and final Stage 4 owner acceptance remain outstanding.
+
+## macOS walkthrough and Stage 4 acceptance
+
+On December 22, 2026, the owner tested pushed `main` at `917a72e1a15c4963c3e93ee3322934945dfe192e` with disposable folders under the ignored backend target directory.
+
+- Safari opened automatically on port 8081 but displayed an unavailable local Llama interface. Java was listening there and a direct HTTP request returned the Media Compare build. The cause remains unconfirmed. Restarting with port `0` selected 60484 and Safari opened Media Compare correctly.
+- The owner confirmed keyboard navigation, New Session (`Mac Test`), registration of `Test Photos`, refresh and navigation between Library and Sources. After a full manager restart on 60484, Open Existing Session preserved the Source. After shutdown, read-only SQLite checks returned integrity `ok`, no foreign-key violations and one matching Source row.
+- The owner found naming and opening feedback adequate for now. Defer those Windows usability observations and the Safari port issue.
+
+**Owner decision:** Stage 4 accepted after both platform walkthroughs. The [remaining limits](#remaining-acceptance-gaps-and-handoff) still apply except where later checks provide evidence. Keep conservative Windows path handling. Separate Windows exFAT qualification and production approval remain required.
