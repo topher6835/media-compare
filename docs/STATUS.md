@@ -2,13 +2,15 @@
 
 ## Current State
 
-**Stage 4 remains incomplete.** The nested Session safety correction, including the `session.json` directory follow-up, was completed, independently reviewed, committed and pushed to `main` at the owner-approved baseline `f8edb72086848788bb5b8f78fe09e5a2fa195725`. Native Windows verification remains outstanding. Manual acceptance has not started.
+**Stage 4 remains incomplete.** The creation-history correction is implemented and tested locally on macOS against approved, pushed `main` baseline `e11a3051e775c15e4dbb162b440cfd8e8644485d`. This checkpoint records the uncommitted implementation before independent review. Native Windows verification and final manual acceptance remain outstanding.
+
+The nested Session safety correction, including the `session.json` directory follow-up, was independently reviewed and pushed in `f8edb72`.
 
 Session Startup and Management Stages 1–3 and all four Stage 4 tasks have passed their separate review and Git steps. The Windows Unicode startup fix reached `main` in [72d7806](https://github.com/topher6835/media-compare/commit/72d780632dccbff352ea5114ce55af09e0b154b1). The macOS verification report followed in `9487ce6`. Earlier task-time Git states are [archived](STATUS_HISTORY.md).
 
 ## Next Recommended Step
 
-**Correct [creation-history recovery](ROADMAP.md#review-findings).** Keep an attached healthy catalog usable during a history-only outage. Test initial recovery separately and preserve safeguards against stale launches and automatic replay.
+**Verify both [Session corrections](ROADMAP.md#review-findings) on native Windows** after independent review and the separate Git approvals for the creation-history change. Use disposable NTFS fixtures and check initial recovery separately from a history outage after attachment.
 
 ## What Currently Works
 
@@ -18,11 +20,13 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Validation and remaining work
 
-December 21, 2026 macOS fixtures reproduced both creation paths and successful outer deletion with idle and owned inner catalogs before correction. The corrected CLI and New reject nesting and CLI deletion checks the full managed cache under ownership. Existing Open remains available. See [recovery guidance](../README.md#nested-sessions).
+**Creation history (macOS).** Before correction, a simulated discovery outage unmounted the attached Library in Chrome. A separate unit test showed restored discovery could bypass the manual Open launch check. After correction, 53 focused frontend tests, build, lint, offline JAR packaging and `frontend/tests/sessionManagement.acceptance.mjs` passed. With discovery blocked, the Library stayed mounted and Sources loaded real data. Reload waited for discovery and recovered without replay. Simulated management failure and stale launch status blocked access, as did real child exit. These automated checks do not establish owner acceptance.
+
+**Nested Sessions.** December 21, 2026 macOS fixtures reproduced both creation paths and successful outer deletion with idle and owned inner catalogs before correction. The corrected CLI and New reject nesting and CLI deletion checks the full managed cache under ownership. Existing Open remains available. See [recovery guidance](../README.md#nested-sessions).
 
 Follow-up on macOS reproduced blocked sibling creation and partial CLI and New directories named `session.json`. Creation now allows verified ordinary directories at that name. Cache deletion remains conservative. All 67 tests in `SessionTests`, `SessionCreationServiceTests` and `SessionCreationOperationsTests` passed with no skips.
 
-Before this follow-up, focused offline backend validation including loopback management HTTP, startup, ownership, filesystem and Source isolation passed 92 of 93 tests with zero failures or errors. The real Windows NTFS file check skipped. Verify nesting, locked inner catalogs and reparse routes on native Windows before acceptance. Windows simulations do not qualify NTFS. No frontend changes or new browser qualification.
+Before this follow-up, focused offline backend validation including loopback management HTTP, startup, ownership, filesystem and Source isolation passed 92 of 93 tests with zero failures or errors. The real Windows NTFS file check skipped. Verify nesting, locked inner catalogs and reparse routes on native Windows before acceptance. Windows simulations do not qualify NTFS. Those backend runs did not exercise the browser.
 
 The [Stage 4 report](SESSION_STAGE4_TASK4_ACCEPTANCE.md) retains initial failures, corrections, commands, skipped cases and the distinction between real execution and simulated transport faults.
 

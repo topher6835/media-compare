@@ -196,7 +196,9 @@ export class CreationWorkflow {
       && status.catalogState === 'RUNNING' && status.processAlive && !this.view.busy && !this.view.activeElsewhere
   }
   holdsStartup(): boolean {
-    return !this.view.checked || this.view.busy || this.view.blocked || !!this.view.root || this.view.roots.length > 0 || !!this.view.error
+    // Even if discovery recovers, manual Open must match its own returned launch.
+    return this.view.manualOpen || !this.view.checked || this.view.busy || this.view.blocked
+      || !!this.view.root || this.view.roots.length > 0 || !!this.view.error
   }
   /** Explicitly detach; this is never server cancellation or authorization to replay. */
   returnToStartup() {

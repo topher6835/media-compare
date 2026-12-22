@@ -389,6 +389,27 @@ test('available management with failed discovery offers acknowledged manual Open
   assert.equal(s.requests.filter(r => r.method === 'POST').length, 1)
 })
 
+test('restored discovery cannot bypass the acknowledged manual Open launch check', async (t) => {
+  let unavailable = true
+  const s = server(t, [], { handler() {
+    if (unavailable) return Response.json({ code: 'RESULT_UNAVAILABLE' }, { status: 503 })
+  } })
+  const workflow = new CreationWorkflow()
+  await workflow.refresh(status)
+  workflow.acknowledgeManualOpen()
+  unavailable = false
+  const unrelated = { ...status, catalogState: 'RUNNING', processAlive: true, catalogId: 'unrelated' }
+  await workflow.refresh(unrelated)
+  assert.equal(workflow.getSnapshot().error, null)
+  assert.equal(workflow.holdsStartup(), true)
+  assert.equal(workflow.manualCatalogReady(unrelated), false)
+  workflow.observeManualOpen({ ...status, catalogState: 'CREATED', catalogId: 'manual' })
+  assert.equal(workflow.holdsStartup(), true)
+  assert.equal(workflow.manualCatalogReady(unrelated), false)
+  assert.equal(workflow.manualCatalogReady({ ...unrelated, catalogId: 'manual' }), true)
+  assert.equal(s.requests.filter(r => r.method === 'POST').length, 0)
+})
+
 test('manual recovery acknowledgment preserves handles and known active/lifecycle restrictions', async (t) => {
   let unavailable = false
   const s = server(t, [operation(1, { state: 'CREATING', executionActive: true })], {

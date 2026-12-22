@@ -28,24 +28,32 @@ export function ApplicationStartup({ children }: { children: ReactNode }) {
     if (mode !== 'management') return
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
+
+    async function recoverStartup(next: ManagementStatus) {
+      await creation.refresh(next, controller.signal)
+      if (controller.signal.aborted || next.catalogState !== 'RUNNING' || !next.processAlive || !next.catalogId) return
+      if (creation.ready(next)) {
+        attachCatalog(next.catalogId)
+        const result = creation.getSnapshot().attempt!
+        setCreatedSession({ name: result.name!, path: result.path! })
+        navigate('/sources', { replace: true })
+        creation.completed()
+      } else if (!creation.holdsStartup() || creation.manualCatalogReady(next)) {
+        attachCatalog(next.catalogId)
+      }
+    }
+
     async function poll() {
       try {
         const next = await getManagementStatus(controller.signal)
         if (controller.signal.aborted) return
         const attached = currentCatalogId()
-        if (attached !== null && (attached !== next.catalogId || next.catalogState !== 'RUNNING')) {
+        // Creation history gates initial attachment only. Keep checking the pinned launch on every poll.
+        if (attached === null) {
+          await recoverStartup(next)
+          if (controller.signal.aborted) return
+        } else if (attached !== next.catalogId || next.catalogState !== 'RUNNING' || !next.processAlive) {
           throw new Error('The selected catalog stopped or changed. Reload before opening a Session again.')
-        }
-        await creation.refresh(next, controller.signal)
-        if (controller.signal.aborted) return
-        if (next.catalogState === 'RUNNING' && next.catalogId !== null) {
-          if (creation.ready(next)) {
-            attachCatalog(next.catalogId)
-            const result = creation.getSnapshot().attempt!
-            setCreatedSession({ name: result.name!, path: result.path! })
-            navigate('/sources', { replace: true })
-            creation.completed()
-          } else if (!creation.holdsStartup() || creation.manualCatalogReady(next)) attachCatalog(next.catalogId)
         }
         setStatus(next)
         setError(null)
@@ -60,7 +68,8 @@ export function ApplicationStartup({ children }: { children: ReactNode }) {
   }, [mode, creation, navigate])
 
   if (mode === 'catalog') return children
-  if (mode === 'management' && status?.catalogState === 'RUNNING' && status.processAlive && status.catalogId === currentCatalogId() && (!creation.holdsStartup() || creation.manualCatalogReady(status)) && !error) return <>
+  if (mode === 'management' && status?.catalogState === 'RUNNING' && status.processAlive
+    && status.catalogId && status.catalogId === currentCatalogId() && !error) return <>
     {createdSession && <aside className="creation-complete" role="status">
       <p>Session created: <strong>{createdSession.name}</strong><br /><span className="folder-current-path">{createdSession.path}</span></p>
       <button type="button" onClick={() => setCreatedSession(null)}>Dismiss creation message</button>

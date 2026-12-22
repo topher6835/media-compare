@@ -16,6 +16,7 @@ const jar = join(scratch, 'Application with spaces.jar')
 await cp(join(repo, 'backend/target/media-compare-0.0.1-SNAPSHOT.jar'), jar)
 const children = [], logs = new Map(), pending = new Map(), posts = [], sourceRequests = [], errors = []
 let ws, sequence = 0, base, capability, blockDiscovery = false
+let statusPolls = 0, statusOverride = null, discoveryFailures = 0
 
 function start(label, command, args, stdin = 'ignore') {
   const env = { ...process.env }
@@ -109,16 +110,23 @@ try {
     }
     if (message.method === 'Network.requestWillBeSent') {
       const request = message.params.request
+      if (request.url.endsWith('/api/management/status')) statusPolls++
       if (request.method === 'POST') posts.push(request)
       if (request.url.includes('/api/sources')) sourceRequests.push(request)
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails)
     if (message.method === 'Fetch.requestPaused') {
-      // Only discovery is fault-injected; status, Open, child startup and catalog APIs remain real.
-      void (blockDiscovery ? send('Fetch.fulfillRequest', { requestId: message.params.requestId, responseCode: 503,
+      const { requestId, request } = message.params
+      let override = null
+      if (request.url.endsWith('/api/management/status')) override = statusOverride
+      if (blockDiscovery && request.method === 'GET' && request.url.endsWith('/api/management/session-creations')) {
+        discoveryFailures++
+        override = { status: 503, body: { code: 'RESULT_UNAVAILABLE' } }
+      }
+      void (override ? send('Fetch.fulfillRequest', { requestId, responseCode: override.status,
         responseHeaders: [{name:'Content-Type', value:'application/json'}],
-        body: Buffer.from(JSON.stringify({code:'RESULT_UNAVAILABLE'})).toString('base64') })
-        : send('Fetch.continueRequest', {requestId: message.params.requestId})).catch(error => errors.push(String(error)))
+        body: Buffer.from(JSON.stringify(override.body)).toString('base64') })
+        : send('Fetch.continueRequest', {requestId})).catch(error => errors.push(String(error)))
     }
   })
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable')
@@ -220,6 +228,45 @@ print(json.dumps(c.execute('SELECT id,name,root_path FROM source').fetchall()))`
   assert.equal(await readFile(join(session, 'notes.txt'), 'utf8'), 'unknown Session entry stays')
   console.log('PASS real Open Existing: catalog row and unknown file preserved, new generation, home route, Library refresh; restarted management rejects old handles without replay.')
 
+  // Lose creation history only after the Library has attached to the real running child.
+  const postsAtAttachment = posts.length
+  await evaluate(`window.libraryHeading = document.getElementById('library-heading'); true`)
+  blockDiscovery = true
+  await send('Fetch.enable', {patterns:[
+    {urlPattern:'*/api/management/session-creations', requestStage:'Request'},
+    {urlPattern:'*/api/management/status', requestStage:'Request'},
+  ]})
+  const beforeOutage = statusPolls
+  await waitFor(() => statusPolls >= beforeOutage + 3, 'continued management health checks')
+  assert.equal(await evaluate(`location.pathname === '/library' && window.libraryHeading.isConnected`), true,
+    'A discovery outage must not unmount the attached Library')
+  await evaluate(`document.querySelector('a[href="/sources"]').click()`)
+  await waitFor(() => evaluate(`location.pathname === '/sources' && document.body.innerText.includes('Preserved Source')`), 'live Sources during outage')
+  assert.equal((await api('/api/management/status')).body.catalogId, reopenedStatus.catalogId)
+  assert.equal(discoveryFailures, 0, 'An attached document no longer requests creation history')
+
+  // Reload loses document-local attachment. A stored ID alone must not bypass startup recovery.
+  await send('Page.reload')
+  await waitFor(() => enabled('I understand; use manual Open'), 'discovery outage on reload')
+  assert.ok(discoveryFailures > 0)
+  assert.equal(await evaluate(`!!document.querySelector('a[href="/library"]')`), false)
+  assert.equal(await enabled('New Session'), false)
+  assert.equal(await enabled('Open Existing Session'), false)
+  blockDiscovery = false
+  await waitFor(() => evaluate(`location.pathname === '/sources' && document.body.innerText.includes('Preserved Source')`), 'discovery restored')
+  assert.equal(posts.length, postsAtAttachment, 'No creation or Open replay during outage or recovery')
+  console.log('PASS simulated discovery outage: attached Library stays mounted, real Sources work, reload waits for history and recovers without replay.')
+
+  // Management status remains authoritative even when creation recovery is finished.
+  statusOverride = { status: 503, body: { message: 'Simulated management outage' } }
+  await waitFor(() => evaluate(`document.body.innerText.includes('Simulated management outage') && !document.querySelector('nav')`), 'management outage blocks routes')
+  statusOverride = { status: 200, body: { ...reopenedStatus, catalogId: retry.catalogId } }
+  await waitFor(() => evaluate(`document.body.innerText.includes('The selected catalog stopped or changed') && !document.querySelector('nav')`), 'old launch rejected')
+  statusOverride = null
+  await waitFor(() => evaluate(`document.body.innerText.includes('Preserved Source')`), 'original live launch confirmed')
+  assert.equal(posts.length, postsAtAttachment)
+  console.log('PASS simulated management outage and stale launch block catalog routes until the original live launch is confirmed.')
+
   const childList = spawnSync('pgrep', ['-P', String(management.child.pid)], {encoding:'utf8'})
   assert.equal(childList.status, 0, childList.stderr)
   const childPids = childList.stdout.trim().split(/\s+/).map(Number)
@@ -241,7 +288,6 @@ print(json.dumps(c.execute('SELECT id,name,root_path FROM source').fetchall()))`
   management = await manager('manual-recovery')
   base = management.url
   blockDiscovery = true
-  await send('Fetch.enable', {patterns:[{urlPattern:'*/api/management/session-creations', requestStage:'Request'}]})
   await send('Page.navigate', {url:base})
   await waitFor(() => enabled('I understand; use manual Open'), 'recovery acknowledgment')
   assert.equal(await enabled('Open Existing Session'), false)
