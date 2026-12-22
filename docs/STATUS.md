@@ -2,13 +2,13 @@
 
 ## Current State
 
-**Stage 4 remains incomplete.** The nested Session safety correction is implemented locally against approved, pushed `main` baseline `c92a0092b41cb66f67977ebdc8f71846d4fbcf79`. Summary review is complete. The initial diff review requested a correction for directories named `session.json`. The corrected changes remain uncommitted and unpushed. Manual acceptance has not started.
+**Stage 4 remains incomplete.** The nested Session safety correction, including the `session.json` directory follow-up, was completed, independently reviewed, committed and pushed to `main` at the owner-approved baseline `f8edb72086848788bb5b8f78fe09e5a2fa195725`. Native Windows verification remains outstanding. Manual acceptance has not started.
 
 Session Startup and Management Stages 1–3 and all four Stage 4 tasks have passed their separate review and Git steps. The Windows Unicode startup fix reached `main` in [72d7806](https://github.com/topher6835/media-compare/commit/72d780632dccbff352ea5114ce55af09e0b154b1). The macOS verification report followed in `9487ce6`. Earlier task-time Git states are [archived](STATUS_HISTORY.md).
 
 ## Next Recommended Step
 
-**Independently review the complete corrected diff including untracked `SessionNesting.java`.** Follow the separate Git gates in AGENTS.md. The [creation-history outage defect](ROADMAP.md#review-findings) remains open before manual acceptance.
+**Correct [creation-history recovery](ROADMAP.md#review-findings).** Keep an attached healthy catalog usable during a history-only outage. Test initial recovery separately and preserve safeguards against stale launches and automatic replay.
 
 ## What Currently Works
 

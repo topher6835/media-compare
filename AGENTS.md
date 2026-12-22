@@ -16,7 +16,9 @@ If any required check cannot be verified or reveals an unexpected discrepancy, s
 
 ## Purpose and Sources of Truth
 
-This repository is the fresh v2 Media Compare project. The repository and its durable documentation are the authority for implemented technical state. A separate planning/ideas ChatGPT conversation is the authority for high-level product decisions.
+Media Compare v2 follows the [Master Operating Guide](https://docs.google.com/document/d/1i16b3yHZZ5vMqV0MN_Cz3OBC6q2y7Z9_HLwuH00WSd8/edit) (Version 1.1, December 21, 2026) with the project rules here. Codex leads planning and implementation. The owner decides product direction, architecture, scope and approvals and conducts manual acceptance. Stay in discussion until explicitly authorized. Resolve material questions one at a time.
+
+After workspace verification, read this file and [current status](docs/STATUS.md) first. Inspect local code and configuration for actual behavior and durable documentation for approved decisions. Flag discrepancies. Chat history and summaries are context only. Ask before external research. GitHub can supply pushed context only. Never use remote writes to bypass local approvals.
 
 Do not silently convert tentative ideas into confirmed requirements or architecture. If a choice has not been made, record it as undecided or TODO rather than making the choice during an unrelated task.
 
@@ -36,28 +38,19 @@ Prefer small, understandable classes and functions. Preserve clear boundaries be
 
 Tests should cover meaningful behavior and important failure cases. Do not add tests merely to inflate the test count.
 
-Use Codex deliberately for meaningful implementation work. Straightforward work may be handled manually when that conserves usage without compromising correctness.
+Protect originals and persistent data. Use disposable fixtures. Never commit secrets, local databases, caches or private machine state.
 
 ### Keeping work focused
 
 Use the [roadmap](docs/ROADMAP.md) for sequencing and [current status](docs/STATUS.md) for the next action. Prefer small tasks that improve a user's ability to find, compare or review media safely. State the user-visible outcome or concrete risk and the stopping point. Defer speculative abstractions and unrelated edge cases. Preserve original-file safety, ownership, recovery and acceptance requirements.
 
-When preparing a Codex prompt, include the target machine, recommended model and reasoning level, a rough elapsed-time range and major uncertainties. Warn about potentially multi-hour runs up front. Identify manual checks separately so the owner can plan around them.
+Before substantial work, estimate elapsed time as a range, identify major uncertainties and separate manual checks. Warn up front about potentially multi-hour runs. Include the target machine, recommended model and effort with estimates in task prompts. Discuss splitting unexpectedly large work before proceeding.
 
 Use focused tests for routine changes. Broaden coverage for shared contracts, high-risk work and release milestones. Reuse applicable recorded evidence and explain why a costly rerun is needed. Keep every mandatory acceptance gate. Report simulated, skipped and unverified scenarios separately.
 
 ## Codex Model Selection
 
-Prefer the least expensive model that can reliably complete the task. Select reasoning effort according to actual complexity and risk:
-
-- Luna: Preferred for simple, low-risk tasks such as straightforward documentation updates, wording corrections, small mechanical changes, and other well-defined tasks.
-- GPT-6.1 Sol — Medium: Routine coding, documentation reconciliation, focused implementation/tests, and moderate reasoning tasks.
-- GPT-6.1 Sol — High: Complex implementation, architecture, concurrency, process lifecycle, and filesystem-related work.
-- Astra: Selective use for critical architectural decisions, security, filesystem identity/authority, original-file safety, complex failure recovery, difficult filesystem races, and high-risk independent reviews where additional reasoning adds meaningful value.
-
-Use Luna when the task is sufficiently simple and well-defined; escalate to Sol when implementation complexity or reasoning demands justify it. Astra may perform focused design or code reviews without implementing an entire milestone.
-
-The ChatGPT planning conversation recommends the model and reasoning level; the developer makes the final selection, and Codex executes the authorized task using that selection. Avoid unnecessary model usage and expensive validation without compromising safety. Independent review, testing, and Git approval requirements apply regardless of the model used.
+Prefer Astra 6.3 for planning, implementation and independent review. Match effort to risk. Use medium for routine work and high for complex design, filesystem safety, concurrency, recovery or critical reviews. Reserve exceptional effort for rare cases. Luna remains suitable for simple edits and Sol for routine coding or tests (medium) and complex implementation (high). The owner makes the final selection. All models follow the same gates.
 
 ## Incremental Change Rules
 
@@ -65,67 +58,22 @@ The ChatGPT planning conversation recommends the model and reasoning level; the 
 - Avoid speculative architecture and abstractions intended only for hypothetical future needs.
 - Do not refactor working code unless the task calls for it or the refactor is necessary to complete the scoped change safely.
 - Do not install or modify system software without explicit authorization.
+- Require explicit authorization to reset, clean, rebase, stash, overwrite work, create branches or clones, change global Git settings or access another workspace. Protected originals remain off limits.
 - Follow the mandatory review and Git approval process below; implementation authorization never permits staging, committing, or pushing.
 
 ## Mandatory Review and Git Approval Process
 
-This sequence applies to every development task unless the project owner explicitly changes it.
+Apply these gates to every development task unless the owner explicitly changes them.
 
-### Stage A — Codex implementation and summary
+1. **Summary review.** Complete the authorized slice, validate it and update affected docs. Check Markdown links and anchors, run `git diff --check` and verify the changed-file inventory. Report files, changes, results, limitations, unfinished work and Git state for owner review. Stop before staging.
+2. **Independent diff review.** After summary approval, use a fresh read-only Codex session in the same checkout. Verify the workspace and inspect status, staged and unstaged diffs, untracked files, binaries and documentation against scope and acceptance criteria. Report correctness, safety, architecture and coverage findings and gaps. Return corrections to the implementation session and independently recheck affected changes before approval.
+3. **Commit.** Only after independent review and explicit owner approval of the actual changes, stage only reviewed changes, verify the staged diff and commit. Report the full SHA and remaining changes. Stop before pushing.
+4. **Push.** Confirm the SHA and obtain separate owner approval for that commit. Recheck remote and branch, push only approved work and verify the remote branch points to the approved SHA.
+5. **Handoff.** Record the verified baseline and remaining risks. Discuss the next roadmap task without starting it.
 
-Complete only the authorized task, perform appropriate focused validation, and update affected documentation before reporting completion. Report changed files, implementation details, testing results, limitations, and unfinished work. Stop without staging, committing, or pushing.
+## New Session Handoff
 
-### Stage B — Independent diff review
-
-The developer sends the Codex summary to ChatGPT for review. After summary approval, ChatGPT requests the actual Git comparison and provides appropriate `git diff` commands using `pbcopy` on macOS. Review all relevant code and documentation, including untracked new files that ordinary `git diff` omits. Implement requested corrections and submit them for review again. Summary approval does not authorize a commit.
-
-### Stage C — Commit authorization
-
-Only after explicit approval of the actual changes may ChatGPT provide targeted `git add` and `git commit` instructions. The developer executes them and returns the resulting SHA. Never stage unrelated or unapproved changes.
-
-### Stage D — Push authorization
-
-Commit approval does not authorize pushing. After SHA confirmation and separate push approval, ChatGPT provides the appropriate `git push` command for the verified branch and remote. Only successful push verification establishes the approved remote baseline.
-
-### Stage E — Next milestone
-
-Identify the next planned milestone from verified repository status and the approved roadmap. Do not automatically begin implementing it.
-
-## Short New-Chat Handoff
-
-Use a short seed prompt instead of reproducing the complete project history. Include the project and active development repository, latest owner-confirmed approved SHA and branch, milestone/completion status, immediate objective or authorized task, authoritative document references, and exceptional risks, protected work, or unresolved decisions not adequately documented. Default to discussion unless implementation is explicitly authorized.
-
-ChatGPT should prefer the connected GitHub repository `topher6835/media-compare` (`main`) at the latest owner-approved and pushed commit. Verify that baseline rather than assuming the branch is current. Retrieve `AGENTS.md` and `docs/STATUS.md` first, then consult other relevant project documents. GitHub exposes pushed changes, not uncommitted local modifications; a new chat must not assume access to local work. Codex continues inspecting documentation and implementation in the local `media-compare-dev` checkout.
-
-If GitHub access is unavailable, report the limitation and request the necessary documents or verified context. Distinguish supplied summaries from direct inspection; never claim to have read inaccessible documentation. Reading repository documentation grants no authorization to modify GitHub files or bypass the established local review, commit, and push workflow.
-
-This template supplements the living documentation; it does not replace it or override project decisions. Fill in the changing information:
-
-```markdown
-Project: Media Compare (v2).
-Active development repository: <repository path>.
-Latest owner-confirmed approved baseline: <commit SHA> on <branch>.
-Current milestone and completion status: <milestone/status>.
-Immediate objective or explicitly authorized task: <objective/task>.
-Mode: <discussion only, or exact implementation authorization>.
-Remain in discussion unless implementation is explicitly authorized.
-
-ChatGPT: verify the latest owner-approved pushed SHA in connected topher6835/media-compare (main).
-Retrieve AGENTS.md and docs/STATUS.md first. Consult docs/ROADMAP.md for priorities.
-Read README.md and docs/DECISIONS.md as relevant.
-Consult docs/ARCHITECTURE.md and docs/DATA_MODEL.md as relevant.
-GitHub omits uncommitted local work; Codex inspects local documentation and implementation.
-If GitHub is unavailable, report it and request needed documents/verified context; never claim unread access.
-Exceptional risks, protected work, unresolved decisions: <details or none beyond docs>.
-
-Before implementation, verify repository/branch/baseline and preserve existing changes.
-During authorized implementation, validate appropriately and update affected documentation.
-Preserve independent gates: summary review → actual diff review (including untracked files)
-→ explicit commit authorization → developer commits and returns SHA → SHA confirmation
-→ separate push authorization → successful push verification, as defined in AGENTS.md.
-Codex must not stage, commit, or push without authorization; follow AGENTS.md.
-Do not begin another milestone automatically.
-```
+Supply the project, checkout, remote, branch, owner-approved pushed SHA, milestone, exact authorization or discussion mode, and any expected local changes or risks missing from the docs. Verify locally on every restart.
 
 ## Cross-Platform Requirement
 
@@ -163,4 +111,4 @@ At the end of every meaningful implementation task:
 
 Update affected documentation before submitting the task summary. Documentation changes belong in the same independent diff review as code changes.
 
-`docs/STATUS.md` must remain trustworthy enough that a completely fresh ChatGPT or Codex session can understand the current implementation, what works, what is missing, and the recommended next step without reconstructing project history. Maintain one unambiguous current checkpoint and one authoritative next recommended action; historical milestone instructions must not compete with them. Explicitly distinguish implemented but uncommitted, reviewed but not committed, committed locally, successfully pushed, validated or accepted, and deferred or blocked states. Never infer review approval, validation, or acceptance from a commit or push, or treat these states as interchangeable.
+`docs/STATUS.md` must remain trustworthy enough that a completely fresh Codex session can understand the current implementation, what works, what is missing, and the recommended next step without reconstructing project history. Maintain one unambiguous current checkpoint and one authoritative next recommended action; historical milestone instructions must not compete with them. Explicitly distinguish implemented but uncommitted, reviewed but not committed, committed locally, successfully pushed, validated or accepted, and deferred or blocked states. Avoid transient review instructions that expire on commit. Never infer review approval, validation, or acceptance from a commit or push, or treat these states as interchangeable.

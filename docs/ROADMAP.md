@@ -29,8 +29,8 @@ The December 2026 review findings remain open unless marked otherwise.
 
 | Priority | Evidence and follow-up |
 | --- | --- |
-| First, prevent Session loss | Reproduced nested creation and recursive loss even with inner ownership. Local creation and deletion guards passed focused macOS checks. Independent review, Git gates and native Windows verification remain pending. |
-| Before Stage 4 acceptance | A simulated creation-discovery failure blocked an already attached healthy catalog. Keep the same live catalog usable through a history-only outage. Continue blocking stale launches and automatic replay. Test initial recovery and post-attachment outages separately. |
+| Prevent Session loss | Reproduced nested creation and recursive loss even with inner ownership. Creation and deletion guards passed focused macOS checks and were reviewed and pushed in `f8edb72`. Native Windows verification remains open. |
+| Before Stage 4 acceptance | A simulated creation-history discovery failure blocked an already attached healthy catalog. Keep the same live catalog usable through a history-only outage. Continue blocking stale launches and automatic replay. Test initial recovery and post-attachment outages separately. |
 | Assess early | Windows qualification reported four high-severity npm findings. Reassess the locked dependency tree, distinguish build and runtime exposure and review targeted changes before packaging. |
 | Before scale testing | An isolated simulation showed a fresh document can request another metadata job for a completed limited scan. Test reload during and after the job. Preserve the exact scan scope and explicit retry behavior. |
 | During scale testing | Group pages rebuild the selected graph and scan eligible items in 500-item batches. Measure repeated integrity queries and thumbnail-triggered refresh before choosing an optimization. Preserve correct membership and counts. |

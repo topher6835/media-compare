@@ -565,7 +565,7 @@ The V5-only behavior below records the sequence that preceded the V6 cutover. Th
 ## Disposable Session Lifecycle and Source Isolation
 
 - A configured Source root and active Session root must not structurally overlap in either direction. Registration and explicit Source root relocation reject overlap without probing Source contents; startup checks persisted Sources as well. Source paths from another host OS remain portable data.
-- Nested Session correction (pending review). Keep new Sessions outside existing Session trees. Preserve Open for recovery. Refuse recursive deletion on possible nested Session evidence regardless of inner catalog ownership. The outer lock cannot protect an independent inner catalog.
+- Nested Session correction. Keep new Sessions outside existing Session trees. Preserve Open for recovery. Refuse recursive deletion on possible nested Session evidence regardless of inner catalog ownership. The outer lock cannot protect an independent inner catalog.
 - Deletion is allowlist-based for a validated closed Session: manifest, catalog, `.lock`, recognized SQLite sidecars, and managed `cache/` contents. It never recursively removes unknown entries directly in the Session root or follows symbolic links. Unknown root entries survive and prevent complete folder removal.
 - The `.lock` file can remain after shutdown. Active ownership is determined by the existing OS-lock contract, not file existence. The one-shot Java `session create`/`session delete` commands do not start the catalog runtime.
 
@@ -682,9 +682,8 @@ V5 implements LocationContext/Source binding storage, and V6/v3 use the pure sca
 - Favor readable, conventional, learnable code over clever abstractions.
 - Implement in small, understandable increments and avoid premature architecture.
 - Require explicit authorization before installing or modifying system software.
-- Use Codex deliberately for meaningful implementation work.
-- High-level product decisions come from the separate planning/ideas ChatGPT conversation.
-- The repository and its durable docs are authoritative for implemented technical state.
+- The owner approves product and architecture decisions. Codex leads planning and implementation with independent review in a fresh Codex session.
+- Inspect code and configuration for implemented behavior. Preserve approved decisions in repository documentation.
 
 ## Git
 
