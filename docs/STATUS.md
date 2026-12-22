@@ -2,7 +2,7 @@
 
 ## Current State
 
-**Stage 4 remains incomplete.** The creation-history correction is implemented and tested locally on macOS against approved, pushed `main` baseline `e11a3051e775c15e4dbb162b440cfd8e8644485d`. This checkpoint records the uncommitted implementation before independent review. Native Windows verification and final manual acceptance remain outstanding.
+**Stage 4 remains incomplete.** On December 22, 2026, Windows `main` and `origin/main` matched `3c40063b8d47c72828f5dacf1041599b77748a40`, which includes the creation-history correction. Its prior review approval was not independently confirmed here. Both Session corrections passed [focused Windows verification](SESSION_STAGE4_TASK4_ACCEPTANCE.md#windows-verification-of-the-session-corrections). At the December 22 checkpoint the Windows tests and documentation were uncommitted. Independent review requested corrections. The revised continuous and restored outage scenarios and the strengthened junction preservation test passed locally. Independent approval of the corrections was outstanding at this checkpoint. Manual acceptance remains outstanding.
 
 The nested Session safety correction, including the `session.json` directory follow-up, was independently reviewed and pushed in `f8edb72`.
 
@@ -10,7 +10,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Verify both [Session corrections](ROADMAP.md#review-findings) on native Windows** after independent review and the separate Git approvals for the creation-history change. Use disposable NTFS fixtures and check initial recovery separately from a history outage after attachment.
+**Owner walkthrough of Stage 4 on Windows and macOS** after independent recheck and the separate [Git approvals](../AGENTS.md#mandatory-review-and-git-approval-process). Check automatic browser launch, keyboard navigation, visual behavior, New, Open, refresh and data-preserving reopen. Decide how to handle the [remaining gaps](SESSION_STAGE4_TASK4_ACCEPTANCE.md#remaining-acceptance-gaps-and-handoff) before acceptance.
 
 ## What Currently Works
 
@@ -20,13 +20,15 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Validation and remaining work
 
+**Windows, December 22.** The 18 focused backend suites passed 117 tests with 17 skips. All 16 native tests and 53 focused frontend tests passed, as did packaging, build, lint and headless Chrome. The packaged CLI refused outer deletion with a live or idle inner catalog. Junction checks passed. Symbolic-link privileges remain unavailable. With simulated history failures, the attached Library remained usable, reload waited for recovery and manual Open required the matching launch.
+
 **Creation history (macOS).** Before correction, a simulated discovery outage unmounted the attached Library in Chrome. A separate unit test showed restored discovery could bypass the manual Open launch check. After correction, 53 focused frontend tests, build, lint, offline JAR packaging and `frontend/tests/sessionManagement.acceptance.mjs` passed. With discovery blocked, the Library stayed mounted and Sources loaded real data. Reload waited for discovery and recovered without replay. Simulated management failure and stale launch status blocked access, as did real child exit. These automated checks do not establish owner acceptance.
 
 **Nested Sessions.** December 21, 2026 macOS fixtures reproduced both creation paths and successful outer deletion with idle and owned inner catalogs before correction. The corrected CLI and New reject nesting and CLI deletion checks the full managed cache under ownership. Existing Open remains available. See [recovery guidance](../README.md#nested-sessions).
 
 Follow-up on macOS reproduced blocked sibling creation and partial CLI and New directories named `session.json`. Creation now allows verified ordinary directories at that name. Cache deletion remains conservative. All 67 tests in `SessionTests`, `SessionCreationServiceTests` and `SessionCreationOperationsTests` passed with no skips.
 
-Before this follow-up, focused offline backend validation including loopback management HTTP, startup, ownership, filesystem and Source isolation passed 92 of 93 tests with zero failures or errors. The real Windows NTFS file check skipped. Verify nesting, locked inner catalogs and reparse routes on native Windows before acceptance. Windows simulations do not qualify NTFS. Those backend runs did not exercise the browser.
+Before this follow-up, focused offline macOS backend validation including loopback management HTTP, startup, ownership, filesystem and Source isolation passed 92 of 93 tests with zero failures or errors. The real Windows NTFS file check skipped. Those backend runs did not exercise the browser.
 
 The [Stage 4 report](SESSION_STAGE4_TASK4_ACCEPTANCE.md) retains initial failures, corrections, commands, skipped cases and the distinction between real execution and simulated transport faults.
 

@@ -2,7 +2,7 @@
 
 The Part 1 sections below preserve the 2026-10-29 task-time evidence and review state. Part 1 was subsequently independently approved and pushed at `ee1911abbe16798ca2d9c739fd37474d72addb90`. See the separate [Part 2 native Windows qualification](#part-2--native-windows-qualification) for Windows evidence; the latest checkpoint below governs current disposition. No part grants final Stage 4 acceptance.
 
-Latest local checkpoint: [Part 3 — macOS cross-platform verification](#part-3--macos-cross-platform-verification-2026-11-02). The owner confirms Part 2 was independently reviewed, committed and pushed at `72d780632dccbff352ea5114ce55af09e0b154b1`; the Mac fetch verified that remote baseline. All Part 1/Part 2 task-time evidence, initial failures and correction records below are preserved as history. Part 3 documentation is uncommitted and awaits independent review. **Stage 4 remains incomplete and final acceptance is pending.**
+See [December Windows verification](#windows-verification-of-the-session-corrections) and [current status](STATUS.md) for the latest checkpoint. Parts 1 through 3 retain their historical evidence and dispositions. The Part 3 macOS report was committed in `9487ce6`. **Stage 4 remains incomplete.**
 
 Date: 2026-10-29. Scope: integrated Session startup/Open/New safety review, focused corrections, macOS acceptance and Windows qualification planning. **Recommendation: Stage 4 must remain pending.** The macOS scenarios below pass; native Windows Session workflow qualification, independent review of these changes and final owner acceptance are outstanding. No final acceptance is inferred from tests or the existing pushed commits.
 
@@ -519,3 +519,56 @@ The fresh-macOS-transport gap listed at the end of Part 2 is now closed for thes
 Changed repository files: `docs/SESSION_STAGE4_TASK4_ACCEPTANCE.md` (this appended evidence and current checkpoint pointer), `docs/STATUS.md` (current baseline, Part 3 results and one authoritative next step), and `README.md` (reconcile the Part 2 approved/pushed and Part 3 verification checkpoint). Earlier Windows evidence and historical failures remain intact. Architecture/data model/decisions are unchanged, so no speculative decision or schema update was added.
 
 Final handoff checks: `git status --short`, `git diff --check`, unchanged frontend manifest/lockfile, and `git diff --cached --exit-code` passed with only those three documentation files modified and no staged changes. HEAD and `origin/main` remain `72d780632dccbff352ea5114ce55af09e0b154b1` on `main`. **Stop for independent summary and actual-diff review, then owner disposition of remaining acceptance gaps. Nothing was staged, committed or pushed; no next milestone began and Stage 4 acceptance is not declared.**
+
+## Windows verification of the Session corrections
+
+**December 22, 2026.** Focused automated checks passed on Windows 10 Home 10.0.19045 x64 with fixed local NTFS (C: fixtures, D: checkout). The clean starting checkout matched `origin/main` at `3c40063b8d47c72828f5dacf1041599b77748a40`. The two Windows test files were extended locally. Production code, dependencies and storage policies were unchanged. Stage 4 still requires manual acceptance and owner decisions on the [remaining gaps](#remaining-acceptance-gaps-and-handoff).
+
+### Session safety results
+
+- **18 focused backend suites** ran 134 tests with 117 passes, 17 skips and zero failures or errors. The skips were one macOS check, two POSIX permission checks and 14 unavailable symbolic-link fixtures, including the mixed Windows NTFS smoke test. CLI and New operation tests rejected nested creation. The operation test used a controlled launcher and verified zero starts and no replay. Ordinary `session.json` directories allowed valid creation and collision handling. Ambiguous cache contents blocked deletion.
+- **Native suites** passed all 13 Windows Session and three NTFS tests. New junction fixtures covered an alias into a Session's previews and a junction named `session.json` under a parent or inside the managed cache. Creation and deletion were refused where applicable and target contents survived. These results cover junctions only. The isolated native handle probe counted 385 before, after successful opens and after failures. Both fixture ACLs had zero DENY entries after restoration.
+- **Separate packaged CLI check** used a fresh temporary directory. Create two disposable sibling Sessions with `java -jar <jar> session create <path>`, move the second under the first's `cache/previews/inner` to represent legacy nesting and add a sibling sentinel. Start the packaged inner catalog with the encoded path and READY check from `packagedSessionStartsRealChildWithDiagnosticOutputRetained`. Run `java -jar <jar> session delete <outer>` while READY and again after closing the control pipe and observing exit 0. Both attempts exited nonzero with the nested Session diagnostic. The live child remained running after refusal. Both manifests, sentinel and inner database survived. Read-only SQLite integrity and foreign-key checks passed after shutdown.
+
+### Browser and recovery results
+
+The five focused Node files passed all 53 tests. Offline JAR packaging, production frontend build and lint passed. Two initial isolated headless Chrome runs passed. The second added an explicit check of the stored catalog ID and restored the discovery outage before manual attachment. Both used real loopback management, packaged catalog processes, NTFS storage and SQLite. Chrome DevTools Protocol supplied the simulated HTTP faults.
+
+| Scenario | Observed result |
+| --- | --- |
+| History blocked after attachment | The same Library heading remained mounted through three status polls. No new history request occurred. Sources showed the preserved disposable Source. |
+| Reload with history still blocked | Discovery returned an injected 503. Catalog navigation stayed hidden and New and Open were disabled before acknowledgment. Restored history recovered Sources without a mutation POST. |
+| Management outage or stale launch | Injected status failure and an older catalog ID each blocked navigation. The original live status restored access without replay. |
+| Manual Open | After acknowledgment, one real Open ran. Successful discovery polls with an unrelated running launch did not attach or store that ID. With history unavailable again, only the actual launch attached and its ID matched management. |
+| Other Windows regressions | Unicode New, collision preservation, duplicate delivery, refresh, shutdown, moved Session reopen, preserved Source and unknown file, actual ownership failure and child exit, explicit retry and simulated lost creation response passed. |
+
+The separate supervisor test observed a running fixture child exit with code 17, reported `UNEXPECTED_EXIT` and verified management status still returned HTTP 200. The Chrome runs exercised a real child exit during ownership failure and simulated stale status. They used `--no-browser` and automated navigation. Automatic launch, visual layout, keyboard use and unexpected termination of a production child while the browser is attached remain unverified on Windows.
+
+### Reproduction and local evidence
+
+Temurin 21.0.12.1, Maven 3.9.15, Node 24.17.0, npm 11.13.0, Python 3.11.3 and Chrome 159.0.8154.113. PowerShell commands below use existing dependencies. Start in the repository root.
+
+```powershell
+Push-Location backend
+mvn -o -q package '-DskipTests'
+mvn -o -q '-Dtest=CatalogChildCommandTests,SessionCreationOperationsTests,SessionCreationApiTests,ManagementServerTests,ManagementSecurityTests,ManagementWorkflowTests,CatalogProcessSupervisorTests,FilesystemBrowserTests,SessionCreationServiceTests,SessionTests,SessionFilesystemPolicyTests,SessionStartupTests,SessionSourceBoundaryTests,SessionSourceAliasTests,SessionSourceIsolationTests,WindowsHostFileSystemTests,HostFileSystemTests,CatalogOwnershipTests' "-DargLine=-javaagent:$HOME\.m2\repository\org\mockito\mockito-core\5.23.0\mockito-core-5.23.0.jar" test
+mvn -o -q '-Dtest=WindowsNtfsNativeTests,WindowsSessionQualificationTests' '-Dmedia.compare.windows.qualification=true' test
+Pop-Location
+Push-Location frontend
+node --test tests/sessionCreation.test.mjs tests/sessionStartup.test.mjs tests/catalogConnection.test.mjs tests/catalogOperations.test.mjs tests/metadataWorkflow.test.mjs
+npm run build
+npm run lint
+Pop-Location
+$env:MEDIA_COMPARE_CHROME = 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe'
+node frontend/tests/sessionManagement.windows.acceptance.mjs
+```
+
+The JAR and both browser copies matched SHA-256 `e9407793e6943222263cf60f5a3cedb9fde0855dc01cc2409946e0d9aee25cc8`. Local evidence includes `backend/target/stage4-dec-*.log`, Surefire XML and retained temporary fixtures `media-compare-stage4-task4-windows-CcYJV7`, `media-compare-stage4-task4-windows-dDAj7Z` (final) and `media-compare-stage4-nested-zniko2l0`. No matching test processes remained at the final check. These generated artifacts are outside the review diff.
+
+### December 22 independent review follow-up
+
+The corrected Windows harness passed with exit 0. The full transcript is in `backend/target/stage4-dec-recheck.log`. Separate management runtimes and browser documents exercised continuous discovery failure and temporary recovery. Both required acknowledgment, disabled New, sent one Open POST, returned home and matched the stored ID to the Open response and live management status.
+
+For temporary recovery, the harness waited for the successful Open response and picker dismissal, injected an unrelated running status, observed restored discovery and waited for the next sequential status poll. Navigation remained absent and the stored ID was empty. History was blocked again before normal status resumed.
+
+The strengthened `manifestNamedJunctionBlocksCreationAndCacheDeletionWithoutTouchingTarget` test passed with no skips. It checks directory inventories, the sibling thumbnail and outer catalog contents. The focused rerun replaced the Session suite XML with one test result. The 13-test result above was independently verified before this rerun. See `backend/target/stage4-dec-junction-recheck.log`. The original frontend build and packaged JAR were reused.

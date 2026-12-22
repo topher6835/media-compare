@@ -21,6 +21,12 @@ await mkdir(join(helpers, 'io/github/topher6835/mediacompare/management'), { rec
 await cp(join(repo, 'backend/target/test-classes', driverPath), join(helpers, driverPath))
 const children = [], logs = new Map(), pending = new Map(), posts = [], sourceRequests = [], errors = []
 let ws, sequence = 0, base, capability, blockDiscovery = false, loseCreationResponse = false, lostResponses = 0
+let statusPolls = 0, statusOverride = null, discoveryFailures = 0, successfulDiscoveries = 0
+let openResponseId = null, injectedStatuses = 0
+const recoveryPatterns = [
+  { urlPattern: '*/api/management/session-creations', requestStage: 'Request' },
+  { urlPattern: '*/api/management/status', requestStage: 'Request' },
+]
 const driverArgs = ['-Dloader.main=' + driverName, '-Dloader.path=' + helpers, '-cp', jar,
   'org.springframework.boot.loader.launch.PropertiesLauncher']
 
@@ -91,13 +97,12 @@ async function stopOwned(child) {
   await waitFor(() => child.exitCode !== null, 'ordinary owned Java process exit', 30000)
   assert.equal(child.exitCode, 0)
 }
-async function openThroughUi(path) {
+async function submitOpen(path) {
   await waitFor(() => enabled('Open Existing Session'), 'Open enabled')
   await click('Open Existing Session')
   await pathEntry(path)
   await waitFor(() => evaluate(`document.body.innerText.includes('Session structure is valid')`), 'valid Session')
   await click('Open this Session')
-  await waitFor(() => evaluate(`!!document.querySelector('a[href="/sources"]')`), 'catalog attached')
 }
 async function newName(name) {
   await waitFor(() => enabled('New Session'), 'New enabled')
@@ -137,8 +142,16 @@ try {
     }
     if (message.method === 'Network.requestWillBeSent') {
       const request = message.params.request
+      if (request.url.endsWith('/api/management/status')) statusPolls++
       if (request.method === 'POST') posts.push(request)
       if (request.url.includes('/api/sources')) sourceRequests.push(request)
+    }
+    if (message.method === 'Network.responseReceived') {
+      const { url, status } = message.params.response
+      if (url === base + 'api/management/open' && status >= 200 && status < 300) {
+        openResponseId = message.params.requestId
+      }
+      if (url.endsWith('/api/management/session-creations') && status === 200) successfulDiscoveries++
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails)
     if (message.method === 'Fetch.requestPaused') {
@@ -151,10 +164,21 @@ try {
         void send('Fetch.failRequest', { requestId: event.requestId, errorReason: 'ConnectionClosed' }).catch(e => errors.push(String(e)))
         return
       }
-      // SIMULATED discovery outage only. All actual storage, Open, child and catalog execution is native.
-      void (blockDiscovery ? send('Fetch.fulfillRequest', { requestId: event.requestId, responseCode: 503,
+      // Inject only the selected GET fault. Open, child execution and catalog requests stay real.
+      let override = null
+      if (event.request.method === 'GET') {
+        if (event.request.url.endsWith('/api/management/status')) {
+          override = statusOverride
+          if (override) injectedStatuses++
+        }
+        if (blockDiscovery && event.request.url.endsWith('/api/management/session-creations')) {
+          discoveryFailures++
+          override = { status: 503, body: { code: 'RESULT_UNAVAILABLE' } }
+        }
+      }
+      void (override ? send('Fetch.fulfillRequest', { requestId: event.requestId, responseCode: override.status,
         responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
-        body: Buffer.from(JSON.stringify({ code: 'RESULT_UNAVAILABLE' })).toString('base64') })
+        body: Buffer.from(JSON.stringify(override.body)).toString('base64') })
         : send(responseStage ? 'Fetch.continueResponse' : 'Fetch.continueRequest', { requestId: event.requestId }))
         .catch(e => errors.push(String(e)))
     }
@@ -209,7 +233,8 @@ try {
   const foreign = await api(rootPath, 'POST', { parentPath: scratch, name })
   assert.equal(foreign.status, 409); assert.equal(foreign.body.code, 'MANAGEMENT_RUNTIME_CHANGED')
   await send('Page.navigate', { url: base })
-  await openThroughUi(moved)
+  await submitOpen(moved)
+  await waitFor(() => evaluate(`!!document.querySelector('a[href="/sources"]')`), 'catalog attached')
   assert.equal(await evaluate('location.pathname'), '/')
   const reopened = (await api('/api/management/status')).body
   assert.notEqual(reopened.catalogId, running.catalogId)
@@ -225,6 +250,39 @@ try {
   await send('Page.reload')
   await waitFor(() => evaluate(`location.pathname==='/library'&&!!document.querySelector('a[href="/sources"]')`), 'Library refresh')
   assert.equal(await readFile(join(moved, 'notes.txt'), 'utf8'), 'unknown Session entry preserved')
+  const postsAtAttachment = posts.length
+  await waitFor(() => evaluate(`!!document.getElementById('library-heading')`), 'Library mounted')
+  await evaluate(`window.libraryHeading = document.getElementById('library-heading'); true`)
+  blockDiscovery = true
+  await send('Fetch.enable', { patterns: recoveryPatterns })
+  const beforeOutage = statusPolls
+  await waitFor(() => statusPolls >= beforeOutage + 3, 'continued management health checks')
+  assert.equal(await evaluate(`location.pathname === '/library' && window.libraryHeading.isConnected`), true)
+  await evaluate(`document.querySelector('a[href="/sources"]').click()`)
+  const preservedSource = `location.pathname === '/sources' && document.body.innerText.includes('Preserved disposable Source')`
+  await waitFor(() => evaluate(preservedSource), 'live Sources during outage')
+  assert.equal(discoveryFailures, 0, 'An attached document should not request creation history')
+
+  await send('Page.reload')
+  await waitFor(() => enabled('I understand; use manual Open'), 'discovery outage on reload')
+  assert.ok(discoveryFailures > 0)
+  assert.equal(await evaluate(`!!document.querySelector('a[href="/library"]')`), false)
+  assert.equal(await enabled('New Session'), false)
+  assert.equal(await enabled('Open Existing Session'), false)
+  blockDiscovery = false
+  await waitFor(() => evaluate(preservedSource), 'discovery restored')
+  assert.equal(posts.length, postsAtAttachment)
+  console.log('PASS simulated history outage: Library stays mounted, live Sources work, reload waits and recovers without replay.')
+
+  statusOverride = { status: 503, body: { message: 'Simulated management outage' } }
+  await waitFor(() => evaluate(`document.body.innerText.includes('Simulated management outage') && !document.querySelector('nav')`), 'management outage blocks routes')
+  statusOverride = { status: 200, body: { ...reopened, catalogId: running.catalogId } }
+  await waitFor(() => evaluate(`document.body.innerText.includes('The selected catalog stopped or changed') && !document.querySelector('nav')`), 'old launch rejected')
+  statusOverride = null
+  await waitFor(() => evaluate(preservedSource), 'original live launch confirmed')
+  assert.equal(posts.length, postsAtAttachment)
+  await send('Fetch.disable')
+  console.log('PASS simulated management outage and stale launch block catalog routes until the original launch returns.')
   await stopOwned(management)
   console.log('PASS native Open Existing: moved Unicode Session, preserved catalog/originals, new generation, stale-generation rejection, management restart rejects old creation handle, home routing and deep-link refresh.')
 
@@ -262,25 +320,61 @@ try {
   await stopOwned(management)
   console.log('PASS native real lock failure: actual child exit, no early Sources, explicit Retry Opening of same Session, startup/retry refresh, new exact generation, no duplicate folder or automatic submission.')
 
-  management = await manager('manual-recovery')
-  blockDiscovery = true
-  await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/management/session-creations', requestStage: 'Request' }] })
-  await send('Page.navigate', { url: base })
-  await waitFor(() => enabled('I understand; use manual Open'), 'recovery acknowledgment')
-  assert.equal(await enabled('Open Existing Session'), false)
-  await click('I understand; use manual Open')
-  assert.equal(await enabled('New Session'), false)
-  const manualPostsBefore = posts.length
-  await openThroughUi(moved)
-  assert.equal(await evaluate('location.pathname'), '/')
-  const manualPosts = posts.slice(manualPostsBefore)
-  assert.equal(manualPosts.length, 1); assert.ok(manualPosts[0].url.endsWith('/api/management/open'))
-  assert.equal(errors.length, 0, JSON.stringify(errors))
-  await stopOwned(management)
-  console.log('PASS SIMULATED discovery-only outage: real native management/storage/child/catalog, acknowledgment before manual Open, New disabled, one Open POST, no creation replay and correct attachment.')
+  for (const restoreHistory of [false, true]) {
+    const label = restoreHistory ? 'restored-history' : 'continuous-outage'
+    management = await manager(label)
+    blockDiscovery = true
+    await send('Fetch.enable', { patterns: recoveryPatterns })
+    const initialSuccesses = successfulDiscoveries
+    await send('Page.navigate', { url: base })
+    await waitFor(() => enabled('I understand; use manual Open'), 'recovery acknowledgment')
+    assert.equal(await enabled('Open Existing Session'), false)
+    await click('I understand; use manual Open')
+    assert.equal(await enabled('New Session'), false)
+    const manualPostsBefore = posts.length
+    openResponseId = null
+    await submitOpen(moved)
+    // The picker closes after React has recorded the real Open response.
+    await waitFor(() => openResponseId && evaluate(`!document.getElementById('folder-path')`), 'Open processed')
+    const response = await send('Network.getResponseBody', { requestId: openResponseId })
+    const opened = JSON.parse(response.base64Encoded ? Buffer.from(response.body, 'base64').toString() : response.body)
+    assert.ok(opened.catalogId)
+    assert.notEqual(opened.catalogId, reopened.catalogId)
 
-  blockDiscovery = false
-  await send('Fetch.disable')
+    if (restoreHistory) {
+      statusOverride = { status: 200, body: reopened }
+      const beforeInjection = injectedStatuses
+      blockDiscovery = false
+      await waitFor(() => injectedStatuses > beforeInjection, 'unrelated running status injected')
+      const beforeDiscovery = successfulDiscoveries
+      await waitFor(() => successfulDiscoveries > beforeDiscovery, 'history restored')
+      // Polling is sequential. The next status request follows processing of the discovery result.
+      const afterDiscovery = injectedStatuses
+      await waitFor(() => injectedStatuses > afterDiscovery, 'next poll after restored history')
+      assert.equal(await evaluate(`!!document.querySelector('nav')`), false)
+      assert.equal(await evaluate(`sessionStorage.getItem('media-compare-catalog')`), null)
+      const beforeManual = discoveryFailures
+      blockDiscovery = true
+      await waitFor(() => discoveryFailures > beforeManual, 'history unavailable again')
+      statusOverride = null
+    }
+
+    await waitFor(() => evaluate(`!!document.querySelector('a[href="/sources"]')`), 'manual catalog attached')
+    if (!restoreHistory) assert.equal(successfulDiscoveries, initialSuccesses)
+    const manualStatus = (await api('/api/management/status')).body
+    assert.equal(manualStatus.catalogId, opened.catalogId)
+    assert.equal(await evaluate(`sessionStorage.getItem('media-compare-catalog')`), opened.catalogId)
+    assert.equal(await evaluate('location.pathname'), '/')
+    const manualPosts = posts.slice(manualPostsBefore)
+    assert.equal(manualPosts.length, 1)
+    assert.ok(manualPosts[0].url.endsWith('/api/management/open'))
+    assert.equal(errors.length, 0, JSON.stringify(errors))
+    await stopOwned(management)
+    await send('Fetch.disable')
+    blockDiscovery = false
+    console.log('PASS simulated', label, 'with one acknowledged Open and matching stored and live catalog IDs.')
+  }
+
   management = await manager('lost-response')
   await send('Page.navigate', { url: base })
   const lostName = 'Lost response 日本'

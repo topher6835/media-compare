@@ -87,6 +87,58 @@ class WindowsSessionQualificationTests {
         assertEquals("keep", Files.readString(sentinel));
     }
 
+    @Test void junctionIntoSessionCacheCannotBypassNestingChecks() throws Exception {
+        Session outer = Session.create(temporary.resolve("outer"));
+        Path previews = Files.createDirectories(outer.previewCacheRoot());
+        Path alias = temporary.resolve("alias");
+        junction(alias, previews);
+        try {
+            assertThrows(IOException.class, () -> Session.create(alias.resolve("missing/inner")));
+            assertThrows(IOException.class, () -> new SessionCreationService().create(alias, "inner"));
+            try (var entries = Files.list(previews)) {
+                assertEquals(0, entries.count());
+            }
+            assertEquals(outer.root(), Session.open(outer.root()).root());
+        } finally { Files.delete(alias); }
+    }
+
+    @Test void manifestNamedJunctionBlocksCreationAndCacheDeletionWithoutTouchingTarget() throws Exception {
+        Path target = Files.createDirectory(temporary.resolve("target"));
+        Path sentinel = Files.writeString(target.resolve("sentinel.txt"), "keep");
+        Path parent = Files.createDirectory(temporary.resolve("parent"));
+        Path marker = parent.resolve("session.json");
+        junction(marker, target);
+        try {
+            assertTrue(WindowsNtfsNative.observe(marker).reparsePoint());
+            assertThrows(IOException.class, () -> Session.create(parent.resolve("cli")));
+            assertThrows(IOException.class, () -> new SessionCreationService().create(parent, "New"));
+            try (var entries = Files.list(parent)) {
+                assertEquals(List.of(marker), entries.toList());
+            }
+            try (var entries = Files.list(target)) {
+                assertEquals(List.of(sentinel), entries.toList());
+            }
+            assertEquals("keep", Files.readString(sentinel));
+        } finally { Files.delete(marker); }
+
+        Session outer = Session.create(temporary.resolve("outer"));
+        Path cacheMarker = Files.createDirectories(outer.previewCacheRoot()).resolve("session.json");
+        Path asset = Files.writeString(outer.previewCacheRoot().resolve("thumbnail"), "retain");
+        Files.writeString(outer.catalogPath(), "outer catalog");
+        junction(cacheMarker, target);
+        try {
+            assertThrows(IOException.class, () -> Session.delete(outer.root()));
+            assertTrue(Files.exists(outer.manifestPath()));
+            assertTrue(WindowsNtfsNative.observe(cacheMarker).reparsePoint());
+            assertEquals("retain", Files.readString(asset));
+            assertEquals("outer catalog", Files.readString(outer.catalogPath()));
+            try (var entries = Files.list(target)) {
+                assertEquals(List.of(sentinel), entries.toList());
+            }
+            assertEquals("keep", Files.readString(sentinel));
+        } finally { Files.delete(cacheMarker); }
+    }
+
     @Test void ancestorJunctionRefusalPreservesBothTargets() throws Exception {
         Path first = Files.createDirectories(temporary.resolve("first/parent"));
         Path second = Files.createDirectories(temporary.resolve("second/parent"));

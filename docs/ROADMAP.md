@@ -29,8 +29,8 @@ The December 2026 review findings remain open unless marked otherwise.
 
 | Priority | Evidence and follow-up |
 | --- | --- |
-| Prevent Session loss | Reproduced nested creation and recursive loss even with inner ownership. Creation and deletion guards passed focused macOS checks and were reviewed and pushed in `f8edb72`. Native Windows verification remains open. |
-| Before Stage 4 acceptance | Creation-history interruption reproduced and corrected. macOS Chrome checks with simulated outages verified continued use after attachment, recovery on reload and rejection of stale launches without replay. Include in Windows verification. |
+| Prevent Session loss | Creation and deletion guards in `f8edb72` passed focused macOS and [Windows checks](SESSION_STAGE4_TASK4_ACCEPTANCE.md#windows-verification-of-the-session-corrections), including refusal to delete an outer Session with a live inner catalog. Windows junctions passed. Privileged symlinks remain unverified. |
+| Before Stage 4 acceptance | Chrome checks on macOS and Windows with simulated outages verified continued use after attachment, recovery on reload and rejection of stale launches without replay. Windows also verified manual Open launch matching as history returned. Manual acceptance remains open. |
 | Assess early | Windows qualification reported four high-severity npm findings. Reassess the locked dependency tree, distinguish build and runtime exposure and review targeted changes before packaging. |
 | Before scale testing | An isolated simulation showed a fresh document can request another metadata job for a completed limited scan. Test reload during and after the job. Preserve the exact scan scope and explicit retry behavior. |
 | During scale testing | Group pages rebuild the selected graph and scan eligible items in 500-item batches. Measure repeated integrity queries and thumbnail-triggered refresh before choosing an optimization. Preserve correct membership and counts. |
