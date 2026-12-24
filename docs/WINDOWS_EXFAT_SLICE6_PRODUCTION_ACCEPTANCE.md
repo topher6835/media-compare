@@ -1,10 +1,16 @@
 # Windows exFAT Slice 6 — production acceptance checkpoint
 
+## December 24 production acceptance
+
+On December 24, 2026, independent re-review approved the combined 28-file diff after the [recovery corrections](#recovery-review-corrections). The owner accepted Windows Slice 6 for production and authorized commit and push. GitHub `main` was verified at [2374d5782756d5b67011c408509c0358f01df815](https://github.com/topher6835/media-compare/commit/2374d5782756d5b67011c408509c0358f01df815).
+
+Acceptance covers the restricted Windows exFAT Source workflow on a manually mounted volume with a separate NTFS Session. The mounted evidence below remains applicable. The frontend corrections required no repeat mounted exercise. Privileged symbolic links remain unverified, handle checks used point-in-time observations, and the original HTTP 500 remains unattributed. The [roadmap](ROADMAP.md) tracks the nonblocking stale authority display and native limited-scan reload issue.
+
 ## December 23 Windows qualification
 
-**The mounted safety checks passed. The corrected display passed the Windows browser recheck.** The owner confirmed the browser controls and physical restrictions. Final evidence review and production approval are pending. See [current status](STATUS.md#next-recommended-step).
+**The mounted safety checks passed. The corrected display passed the Windows browser recheck.** The owner confirmed the browser controls and physical restrictions. See [current status](STATUS.md#next-recommended-step).
 
-The independently reviewed local activation used `main` at `74385b69fb30d9f6bdca7c668e35de06f866c0ce`. The pushed baseline still disables exFAT. Testing used only marked disposable files on owner-mounted VeraCrypt/exFAT and separate NTFS Sessions. Scan and Job IDs below are local to each Session.
+The independently reviewed local activation used `main` at `74385b69fb30d9f6bdca7c668e35de06f866c0ce`. That baseline had exFAT disabled. Testing used only marked disposable files on owner-mounted VeraCrypt/exFAT and separate NTFS Sessions. Scan and Job IDs below are local to each Session.
 
 ### Mounted results
 

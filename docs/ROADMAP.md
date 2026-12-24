@@ -7,7 +7,7 @@ The V1 goal is to compare images across local folders and a manually mounted Win
 | Order | Milestone | What to demonstrate |
 | --- | --- | --- |
 | 1 | Stage 4 complete | [Owner acceptance](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) followed Windows and macOS walkthroughs on December 22, 2026. |
-| 2 | Complete Windows exFAT Source qualification | Recheck the frontend recovery corrections, review final evidence and obtain production approval. |
+| 2 | Windows exFAT Source qualification complete | [Owner acceptance](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) followed mounted qualification and independent re-review. Activation shipped to `main` in `2374d57`. |
 | 3 | Simplify Session and Source selection | Make folder selection easy for users registering Sources. Complete essential Session management, including Recents and safe switching. Keep removing a history entry separate from deleting a Session. Review deletion UI separately. |
 | 4 | Check realistic workloads | Prevent duplicate metadata jobs after refreshing a limited scan. Measure indexing, memory, thumbnail refresh and first and subsequent Library pages with representative disposable collections. Use measurements to target changes. |
 | 5 | Find and compare images | Deliver Library search, sorting and filtering, then group detail and side-by-side comparison, followed by larger previews and gallery navigation. |
@@ -19,7 +19,7 @@ Before V1 sign-off, demonstrate that a user can choose a Session, index test ima
 
 Use a dedicated folder of non-sensitive test images on the existing manually mounted VeraCrypt/exFAT volume and disposable comparison copies on local NTFS. Register only the test folders. Keep a temporary standard Session on local NTFS outside all Sources. **That Session can retain filenames, paths, hashes, metadata and thumbnails after dismount.** Keep fixture paths non-sensitive too.
 
-The [December qualification](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-23-windows-qualification) covered active release, overlap, crash recovery, separation, physical restrictions and browser controls. The reopened Session display passed in Edge. Capture a trace if the metadata status HTTP 500 recurs. Historical duplicate groups can have one current copy. Review how to present this distinction without changing the counting rules. Keep the [approved acceptance requirements](WINDOWS_EXFAT_IMPLEMENTATION_PLAN.md) in force.
+The [December qualification](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-23-windows-qualification) covered active release, overlap, crash recovery, separation, physical restrictions and browser controls. The reopened Session display passed in Edge. After metadata polling ends with an unknown result, the displayed authority can be stale. Consider refreshing Sources once at that point. Backend checks still enforce current authority. Capture a trace if the metadata status HTTP 500 recurs. Historical duplicate groups can have one current copy. Review how to present this distinction without changing the counting rules. Keep the [approved acceptance requirements](WINDOWS_EXFAT_IMPLEMENTATION_PLAN.md) in force.
 
 The user mounts and dismounts VeraCrypt manually. Media Compare releases its own access only. Close the Session and confirm work and handles have drained before normal dismount. Never force a dismount for testing. A mounted drive alone grants no Source authority.
 

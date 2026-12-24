@@ -2,9 +2,13 @@
 
 This file records decisions already made. It distinguishes the reviewed V1 implementation target from behavior and architecture that remain open.
 
+## Windows exFAT Source activation (2026-12-24)
+
+The owner approved the restricted Windows exFAT Source workflow after [mounted qualification and independent review](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance). This closes the October deferral and December activation gate. Keep explicit Prepare/Accept, release before manual dismount, NTFS Session storage and the restrictions on physical actions. Approval covers Windows Sources only.
+
 ## Product priorities (2026-12-12)
 
-The owner [accepted Stage 4](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) on December 22, 2026 with documented limits and deferred usability refinements. Prioritize Windows exFAT/VeraCrypt Source support for V1. This updates the October 22 scheduling decision. All [Slice 6 acceptance requirements](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#mandatory-remaining-gates-and-evidence-gaps) and separate activation approval still apply. Keep production disabled until the authorized activation step. See the [roadmap](ROADMAP.md) for the full sequence.
+The owner [accepted Stage 4](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) on December 22, 2026 with documented limits and deferred usability refinements. Prioritize Windows exFAT/VeraCrypt Source support for V1. This updates the October 22 scheduling decision. All [Slice 6 acceptance requirements](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#mandatory-remaining-gates-and-evidence-gaps) and separate activation approval remained required at that checkpoint. See the [roadmap](ROADMAP.md) for the full sequence.
 
 Users can maintain multiple independent Session folders and choose one at startup. Only one catalog runs per manager. The user controls VeraCrypt mounting and dismounting. Media Compare must never dismount drives. For initial Windows qualification, use only disposable, non-sensitive images in dedicated Source folders and a separate temporary standard Session on NTFS. Future macOS exFAT use is outside this qualification.
 
