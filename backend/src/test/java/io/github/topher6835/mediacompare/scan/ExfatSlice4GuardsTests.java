@@ -6,7 +6,6 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.*;
 import io.github.topher6835.mediacompare.analysis.*;
 import io.github.topher6835.mediacompare.catalog.*;
@@ -88,13 +87,22 @@ class ExfatSlice4GuardsTests extends ExfatSlice4TestSupport {
             assertEquals("FAILED", app.getBean(JobRepository.class).findJobById(accepted.job().id()).orElseThrow().status());
         } finally { if (!shutdown) executor.destroy(); }
     }
-    @Test void publicProductionAdmissionStillRejectsEvenWithLivePreparedWindow() {
+    @Test void productionScanAdmissionRequiresTheExactPreparedWindow() {
         long id = source(ROOT);
-        var production = new ExfatScanBundles(app.getBean(CatalogRepository.class), app.getBean(LocationContextRepository.class),
-                app.getBean(SourceBindingPeriodRepository.class), app.getBean(ScanRepository.class), app.getBean(JobRepository.class),
-                registry, app.getBean(PlatformTransactionManager.class));
-        assertThrows(Version2ExecutionConflictException.class, () -> production.admit(List.of(id), prepared -> { fail("Gate bypassed"); return null; }));
-        assertFalse(WindowsExfatSupport.PRODUCTION.available()); assertEquals(0, count("job"));
+        var production = app.getBean("exfatScanBundles", ExfatScanBundles.class);
+        var stale = authorityRequests(id);
+        var current = prepare(id);
+        assertThrows(Version2ExecutionConflictException.class, () -> production.admit(List.of(id),
+                prepared -> fail("Missing window admitted")));
+        assertThrows(Version2ExecutionConflictException.class, () -> production.admit(List.of(id), stale,
+                prepared -> fail("Replaced window admitted")));
+        assertEquals(0, count("job"));
+        var accepted = production.admit(List.of(id), authorityRequests(id), prepared -> {
+            var request = app.getBean(ScanRunService.class).create(List.of(id), UUID.randomUUID().toString());
+            return execution.create(request.scanRun().id(), prepared);
+        });
+        assertEquals(current, production.require(accepted.job().scanRunId(), id).window());
+        production.revokeJob(accepted.job().id());
     }
     @ParameterizedTest @ValueSource(strings = {"hash", "alias", "subtree", "end", "route", "resource"})
     void incompleteDiscoveryNeverSweepsMissingAndKeepsOnlyCommittedPositives(String failure) throws Exception {

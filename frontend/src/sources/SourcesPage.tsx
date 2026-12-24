@@ -103,6 +103,7 @@ function analysisStatus(run: IndexingRunSummary, metadata: MetadataPhase | null)
       ? 'Analysis finished with issues' : 'Analysis complete'
   }
   if (metadata.state === 'failed') return 'Metadata analysis failed'
+  if (metadata.state === 'unconfirmed') return 'Indexing complete · Metadata status unknown'
   if (metadata.state === 'running') return 'Analyzing image metadata'
   return 'Checking metadata analysis'
 }
@@ -129,6 +130,7 @@ function stageStateLabel(state: ReturnType<typeof stageState>): string {
 
 interface IndexingPanelProps {
   run: IndexingRun
+  hasExfat: boolean
   sourceName: string
   canStartNew: boolean
   onStartNew: () => void
@@ -138,6 +140,7 @@ interface IndexingPanelProps {
 
 function IndexingPanel({
   run,
+  hasExfat,
   sourceName,
   canStartNew,
   onStartNew,
@@ -146,9 +149,10 @@ function IndexingPanel({
 }: IndexingPanelProps) {
   const metadataDone = metadata?.state === 'complete' && metadata.run !== null
   const metadataFailed = metadata?.state === 'failed'
+  const metadataUnknown = metadata?.state === 'unconfirmed'
   const completedWithIssues = run.completedWithIssues || (metadataDone && metadataHasIssues(metadata.run!))
   const statusClass = run.status === 'COMPLETED'
-    ? metadataFailed ? 'failed' : metadataDone
+    ? metadataUnknown ? 'unknown' : metadataFailed ? 'failed' : metadataDone
       ? completedWithIssues ? 'complete-with-issues' : 'complete' : 'active'
     : runStatusClass(run)
   const discovery = run.stages.find((stage) => stage.stageType === 'DISCOVERY')
@@ -180,12 +184,12 @@ function IndexingPanel({
             </li>
           )
         })}
-        <li className={run.status !== 'COMPLETED' ? 'waiting' : metadataFailed ? 'failed'
+        <li className={run.status !== 'COMPLETED' || metadataUnknown ? 'waiting' : metadataFailed ? 'failed'
           : metadataDone ? 'complete' : 'running'}>
           <span className="stage-marker" aria-hidden="true" />
           <span>Analyzing image metadata</span>
           <small>{run.status !== 'COMPLETED' ? 'Waiting' : metadataFailed ? 'Failed'
-            : metadataDone ? 'Complete' : metadata?.state === 'running' ? 'In progress' : 'Checking'}</small>
+            : metadataUnknown ? 'Unknown' : metadataDone ? 'Complete' : metadata?.state === 'running' ? 'In progress' : 'Checking'}</small>
         </li>
       </ol>
 
@@ -259,15 +263,29 @@ function IndexingPanel({
               : 'Analysis is waiting for the background worker.'}
           </p>
         )}
-        {run.status === 'COMPLETED' && !metadataDone && !metadataFailed && (
+        {run.status === 'COMPLETED' && metadataUnknown && (
+          <div>
+            <p>Indexing is complete. We couldn’t confirm the metadata result for this scan. You can view cataloged images in Library.</p>
+            {run.includeSubfolders === false ? (
+              <p>To scan just this folder again, clear “Include subfolders” before choosing “Analyze Source”.</p>
+            ) : hasExfat ? (
+              <>
+                <p>Before retrying, use Prepare/Accept for every Source in this scan. A partial selection cannot confirm the whole scan.</p>
+                <button type="button" onClick={onRetryMetadata}>Retry metadata analysis</button>
+              </>
+            ) : <p>Reload Sources to check metadata status again.</p>}
+          </div>
+        )}
+        {run.status === 'COMPLETED' && !metadataDone && !metadataFailed && !metadataUnknown && (
           <p>{metadata?.state === 'unavailable'
-            ? 'Indexing is complete. Metadata status is unavailable. For exFAT, explicitly Prepare/Accept on Sources before a new metadata attempt.'
+            ? 'Indexing is complete. Metadata status is temporarily unavailable. Checking again…'
             : 'Indexing is complete. Image metadata is being checked or analyzed before Library is ready.'}</p>
         )}
         {run.status === 'COMPLETED' && metadataFailed && (
           <div>
             <strong>Metadata analysis failed</strong>
-            <p>Indexing is complete. Image metadata could not finish; cataloged images remain visible in Library. For exFAT, Prepare/Accept before retrying as a new standalone metadata attempt.</p>
+            <p>Indexing is complete. Image metadata could not finish. Cataloged images remain visible in Library.</p>
+            {hasExfat && run.includeSubfolders && <p>Use Prepare/Accept for every Source in this scan before retrying.</p>}
             {metadata?.run?.errorMessage && <p>{metadata.run.errorMessage}</p>}
             <button type="button" onClick={onRetryMetadata}>Retry metadata analysis</button>
           </div>
@@ -457,13 +475,13 @@ export function SourcesPage() {
   const completedSummary = latestSummary?.status === 'COMPLETED' ? latestSummary : null
   const completedScanRunId = completedSummary?.scanRunId ?? null
   const completedFinishedAtMs = completedSummary?.finishedAtMs ?? null
+  const hasExfat = sources?.some((source) =>
+    source.filesystemProfile === 'EXFAT' && run?.sourceIds.includes(source.id)) ?? false
   const { phase: metadataPhase, retryMetadata } = useMetadataWorkflow(
     run?.scanRunId === completedScanRunId && sources !== null
       && run.sourceIds.every((id) => sources.some((source) => source.id === id))
       ? completedScanRunId : null, completedFinishedAtMs,
-    run?.scanRunId === completedScanRunId
-      ? sources?.find((source) => run.sourceIds.includes(source.id) && source.filesystemProfile === 'EXFAT')?.id ?? null
-      : null,
+    run?.scanRunId === completedScanRunId && hasExfat ? run.sourceIds : null,
     run?.includeSubfolders === false,
   )
 
@@ -831,6 +849,7 @@ export function SourcesPage() {
       {run && latestSummary?.scanRunId === run.scanRunId && (
         <IndexingPanel
           run={run}
+          hasExfat={hasExfat}
           sourceName={panelSourceName}
           canStartNew={!globallyBusy && !!panelSource && canAnalyzeSource(panelSource)}
           metadata={metadataPhase?.scanRunId === run.scanRunId ? metadataPhase : null}

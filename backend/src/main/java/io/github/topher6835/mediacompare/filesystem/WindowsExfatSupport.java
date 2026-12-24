@@ -1,8 +1,8 @@
 package io.github.topher6835.mediacompare.filesystem;
 
-/** No runtime configuration can enable the incomplete production stack. */
+/** Build-time policy for protected Windows exFAT Source access. No runtime override. */
 public final class WindowsExfatSupport {
-    public static final WindowsExfatSupport PRODUCTION = new WindowsExfatSupport(false);
+    public static final WindowsExfatSupport PRODUCTION = new WindowsExfatSupport(true);
     private final boolean available;
 
     // Package-local injection for native-boundary tests; production constructors use PRODUCTION.

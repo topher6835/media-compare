@@ -1,5 +1,56 @@
 # Windows exFAT Slice 6 — production acceptance checkpoint
 
+## December 23 Windows qualification
+
+**The mounted safety checks passed. The corrected display passed the Windows browser recheck.** The owner confirmed the browser controls and physical restrictions. Final evidence review and production approval are pending. See [current status](STATUS.md#next-recommended-step).
+
+The independently reviewed local activation used `main` at `74385b69fb30d9f6bdca7c668e35de06f866c0ce`. The pushed baseline still disables exFAT. Testing used only marked disposable files on owner-mounted VeraCrypt/exFAT and separate NTFS Sessions. Scan and Job IDs below are local to each Session.
+
+### Mounted results
+
+- **Active release passed.** In the recovery Session, Scan 1 completed before the large WAV was added. During Scan 2 the same native file handle advanced from 851,968 to 9,699,328 bytes. Five volume, directory and file handles were open. The exact-window public release request returned HTTP 200 and `RELEASED` in about 26 ms with no other windows. The handle ID was still present just after dispatch. Immediate and subsequent snapshots found zero handles on that volume in the still-running catalog. The Job ended during the request as `FAILED` in discovery, the expected cancellation outcome. Two earlier positives survived, the interrupted WAV had no published entry, and the old window with a fresh key returned 409.
+- **Overlap passed.** Two Sessions reversed parent and nested registration order. Each indexed four PNGs twice, reversing selection order on repeat. Each scan produced four fresh hashes, four metadata results and six memberships. Each nested file had one observation shared by both Sources. Releasing one independently prepared Source left its sibling live. A replaced window paired with a valid sibling returned 409. Both catalogs passed integrity and foreign-key checks with zero false MISSING records.
+- **Crash recovery passed.** Scan 3 established seven files. The test stopped only the catalog child during an advancing WAV read in Scan 4. A pre-restart database copy showed RUNNING and DISCOVERING. Restart marked the Job FAILED with an interruption message and no completed generation. All committed receipts survived, including two positives from Scan 4. The Source remained READY at revision 1 without live authority. The old window was rejected before and after fresh Prepare. Late release left the replacement live. Scan 5 reproduced all seven paths and hashes. Both database checks found seven active PRESENT memberships, no MISSING rows, intact SQLite integrity and no foreign-key violations.
+- **Separation passed.** Public registration rejected six paths with HTTP 400 and `SOURCE_OVERLAPS_SESSION`, covering the Session itself, changed casing, its parent, a missing child, an NTFS junction alias and a missing child under that alias. Windows symbolic-link creation remains unverified because of host privileges.
+- **Physical restrictions passed.** With authority absent and again with it live, direct reveal returned 409 and `AUTHORITY_UNAVAILABLE` for both copies. Read-only cleanup preflight with each copy as keeper returned 200 and `BLOCKED` with `AUTHORITY_UNAVAILABLE` for both keeper and candidate and no savings estimate.
+- **Owner walkthrough passed for the requested controls.** In the parent-first Session, Overlap gained live authority while Nested still required Prepare/Accept. The owner confirmed release feedback, return to Prepare/Accept, four Library items, two present copies in the duplicate detail and unavailable physical actions. Both Sources ended without live authority. The manager and catalog had zero observed volume handles before normal shutdown. All seven fixture files were unchanged.
+
+### Open findings and evidence limits
+
+1. **False failure on reopening.** Sources displayed “Metadata analysis failed” for the two Sources sharing Scan 2. The recorded handoff and API confirmed metadata Job 4 had completed all four images. The owner's retry created Job 5, also complete with four available results and zero failures. The [follow-up](#metadata-status-follow-up) explains the lost in-memory association. A global latest Job alone cannot establish which scan it belongs to.
+2. **Status request error.** In the separate nested-first Session, one GET of `/api/media-metadata-runs/2` returned HTTP 500. SQLite showed four successful results. After reopening, the same GET returned 200 without resubmission. No stack trace was captured. The cause and any connection to the display issue are unknown.
+3. **Duplicate presentation.** The first test expected one group after repeat indexing. Rechecking both Sessions against the [grouping decision](DECISIONS.md#read-only-exact-duplicate-grouping) explained the three groups. Two included historical records with one present copy each and zero savings. The only current pair had two physical copies, three Source rows and 170 bytes of estimated savings. The Library showed four items in groups of 2, 1 and 1. Consider clarifying this distinction in the UI.
+
+Windows denied continuous tracing. The observer used point-in-time catalog process snapshots and closed its handle copies before release. The initial idle manager ignored Ctrl+C and was stopped before opening any catalog. Subsequent checks used a temporary launcher calling the normal management start and close methods with verified packaged classes. No production delays or bypasses were added. The earlier normal idle remount evidence stands. No new dismount result is claimed.
+
+Local evidence under ignored `backend/target` included `active-release-evidence.json`, `overlap-evidence.json`, `safety-evidence.json` and `browser-evidence.json`. These temporary artifacts are outside Git. No full backend, frontend or macOS regression run was repeated during mounted qualification.
+
+### Metadata status follow-up
+
+After restart, the browser can lose the exact Job ID and the server no longer holds the scan handoff. The previous UI treated a rejected handoff as a failed Job. The local correction shows an unknown result and leaves controls available. Mocked requests covered a lost handoff, explicit prepared retry, limited scope, temporary GET failure and a confirmed failed Job.
+
+The detail and latest routes could read a Job before a worker commit and its stage afterward. A regression check failed before the change and now verifies a shared transaction resource for each route. Durable validation remains in place. This closes a race that could produce an error. The original HTTP 500 was not reproduced or attributed. Capture server diagnostics if it recurs.
+
+The focused Windows run passed 55 tests with nine APFS skips. All 128 frontend tests passed after correcting an older exFAT replay test to check the subfolder flag. Build and lint passed. With simulated responses in headless Edge, one scan-specific request returned 409. The panel and both Source rows showed unknown metadata status, both Prepare/Accept buttons were enabled and Library links were present.
+
+Headless Edge then opened a disposable copy of the ParentFirst walkthrough Session through the local management server and updated catalog backend. Scan 2 returned one expected metadata handoff conflict (409). The panel and both Source rows showed **Metadata status unknown** with no failure warning. Both Prepare/Accept buttons were enabled. View Library loaded four images. No preparation or retry was requested. After normal management shutdown, the same five Jobs were complete, SQLite integrity passed and no foreign-key violations were found. This check did not exercise mounted reads or reproduce the earlier HTTP 500.
+
+### Recovery review corrections
+
+Independent review found that the first prepared Source could represent only part of a scan and that folder-only guidance omitted the recursive default after reload. The corrected standalone retry requires current windows for every Source in the recursive exFAT scan. A missing window leaves the result unknown. A separate successful Nested-only retry cannot establish completion for the combined scan.
+
+All 131 frontend tests, lint and build passed on Windows. Headless Edge used the built UI with simulated loopback responses for these checks.
+
+- With either registration order, preparing only Nested blocked the combined standalone request. Preparing both Sources sent both windows and allowed the completed result to display.
+- On a fresh folder-only recovery page, Include subfolders started checked. Following the new instruction to clear it sent `includeSubfolders: false` for the selected Source.
+- An exact Job 404 stopped after one GET. Repeated 500 responses stopped after three GETs. Analyze Source became available in both cases without another metadata POST.
+
+These frontend checks did not repeat backend, mounted or macOS qualification. Native limited-scan Job duplication on reload remains tracked in the [roadmap](ROADMAP.md).
+
+## October 13 historical checkpoint
+
+The following sections preserve the earlier evidence and the outstanding work as of that checkpoint. The December results above supersede its remaining-work list.
+
 Recorded 2026-10-13 from the user's acceptance conversation and repository review, updated with backend/frontend validation and normal VeraCrypt dismount/remount results. This records completed checks and remaining gates; **Slice 6 is not fully accepted or production-approved**.
 
 ## Repository and environment

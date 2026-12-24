@@ -30,7 +30,6 @@ class ExfatObservationReceiptCodecTests {
         // The qualified OS volume GUID is version 1, separate from application UUIDs.
         assertEquals("\\\\?\\Volume{5b22bd93-5d21-11ec-bf63-7085c24c9111}\\", value.before().volumeGuid());
         assertThrows(UnsupportedOperationException.class, () -> value.sources().clear());
-        assertFalse(WindowsExfatSupport.PRODUCTION.available());
     }
 
     @Test

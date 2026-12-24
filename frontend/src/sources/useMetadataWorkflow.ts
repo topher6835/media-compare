@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api/http.ts'
-import { getMediaMetadataRun, getMediaMetadataStatus, startMediaMetadataRun, type MediaMetadataRun } from '../api/mediaMetadata.ts'
-import { getSources, sourceAuthorityWindows } from '../api/sources.ts'
-import { metadataAction, associatedMetadataJob, rememberAssociatedMetadataJob } from './metadataWorkflow.ts'
+import { getMediaMetadataStatus, startMediaMetadataRun, type MediaMetadataRun } from '../api/mediaMetadata.ts'
+import { metadataAction, exactMetadataStatus, metadataReadFailure } from './metadataWorkflow.ts'
 
 const pollIntervalMs = 1500
 
 export interface MetadataPhase {
   scanRunId: number
-  state: 'checking' | 'running' | 'complete' | 'failed' | 'unavailable'
+  state: 'checking' | 'running' | 'complete' | 'failed' | 'unavailable' | 'unconfirmed'
   run: MediaMetadataRun | null
 }
 
-export function useMetadataWorkflow(scanRunId: number | null, finishedAtMs: number | null, exfatSourceId: number | null = null, limitedScan = false) {
+export function useMetadataWorkflow(scanRunId: number | null, finishedAtMs: number | null, exfatScanSourceIds: readonly number[] | null, limitedScan = false) {
   const [phase, setPhase] = useState<MetadataPhase | null>(null)
   const [retry, setRetry] = useState<{ scanRunId: number; count: number } | null>(null)
 
@@ -21,50 +20,23 @@ export function useMetadataWorkflow(scanRunId: number | null, finishedAtMs: numb
     const controller = new AbortController()
     let timer: number | undefined
     let forceRetry = retry?.scanRunId === scanRunId
+    let readFailures = 0
 
-    // This branch never uses global latest status as evidence of association.
     async function followExact() {
-      try {
-        const knownJob = associatedMetadataJob(scanRunId!)
-        let associated: MediaMetadataRun
-        if (knownJob !== undefined && !forceRetry) {
-          associated = await getMediaMetadataRun(knownJob, controller.signal)
-        } else {
-          try {
-            associated = await startMediaMetadataRun({ indexingScanRunId: scanRunId! })
-          } catch (error) {
-            if (limitedScan || !forceRetry || !(error instanceof ApiError) || error.status !== 409) throw error
-            const source = (await getSources(controller.signal)).find((item) => item.id === exfatSourceId)
-            if (!source) throw error
-            associated = await startMediaMetadataRun({ authorityWindows: sourceAuthorityWindows(source) })
-          }
-          rememberAssociatedMetadataJob(scanRunId!, associated.jobId)
-        }
-        if (controller.signal.aborted) return
-        async function pollJob() {
-          try {
-            const exact = await getMediaMetadataRun(associated.jobId, controller.signal)
-            if (controller.signal.aborted) return
-            const state = exact.status === 'COMPLETED' ? 'complete'
-              : exact.status === 'FAILED' ? 'failed' : 'running'
-            setPhase({ scanRunId: scanRunId!, state, run: exact })
-            if (state === 'running') timer = window.setTimeout(pollJob, pollIntervalMs)
-          } catch {
-            if (!controller.signal.aborted) {
-              setPhase({ scanRunId: scanRunId!, state: 'unavailable', run: associated })
-              timer = window.setTimeout(pollJob, pollIntervalMs)
-            }
-          }
-        }
-        await pollJob()
-      } catch {
-        if (!controller.signal.aborted) setPhase({ scanRunId: scanRunId!, state: 'failed', run: null })
+      const next = await exactMetadataStatus(scanRunId!, exfatScanSourceIds, limitedScan, forceRetry, controller.signal, readFailures)
+      if (controller.signal.aborted) return
+      forceRetry = false
+      readFailures = next.state === 'unavailable' ? readFailures + 1 : 0
+      setPhase(next)
+      if (next.state === 'running' || next.state === 'unavailable') {
+        timer = window.setTimeout(followExact, pollIntervalMs)
       }
     }
 
     async function check() {
       try {
         const status = await getMediaMetadataStatus(controller.signal)
+        readFailures = 0
         if (controller.signal.aborted) return
         const action = metadataAction(finishedAtMs!, status)
         if (action === 'complete' || (action === 'failed' && !forceRetry)) {
@@ -90,25 +62,28 @@ export function useMetadataWorkflow(scanRunId: number | null, finishedAtMs: numb
           }
         }
         if (!controller.signal.aborted) timer = window.setTimeout(check, pollIntervalMs)
-      } catch {
+      } catch (error) {
         if (controller.signal.aborted) return
-        setPhase({ scanRunId: scanRunId!, state: 'unavailable', run: null })
-        timer = window.setTimeout(check, pollIntervalMs)
+        const state = metadataReadFailure(error, ++readFailures)
+        setPhase({ scanRunId: scanRunId!, state, run: null })
+        if (state === 'unavailable') timer = window.setTimeout(check, pollIntervalMs)
       }
     }
 
-    if (limitedScan || exfatSourceId !== null) void followExact()
+    if (limitedScan || exfatScanSourceIds !== null) void followExact()
     else void check()
     return () => {
       controller.abort()
       if (timer !== undefined) window.clearTimeout(timer)
     }
-  }, [scanRunId, finishedAtMs, retry, exfatSourceId, limitedScan])
+  }, [scanRunId, finishedAtMs, retry, exfatScanSourceIds, limitedScan])
 
   return {
     phase: phase?.scanRunId === scanRunId ? phase : null,
     retryMetadata: () => {
-      if (scanRunId !== null) setRetry((value) => ({ scanRunId, count: (value?.count ?? 0) + 1 }))
+      if (scanRunId === null) return
+      setPhase({ scanRunId, state: 'checking', run: null })
+      setRetry((value) => ({ scanRunId, count: (value?.count ?? 0) + 1 }))
     },
   }
 }

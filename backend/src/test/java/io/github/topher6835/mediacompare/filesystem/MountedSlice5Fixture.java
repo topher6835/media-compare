@@ -41,7 +41,6 @@ public final class MountedSlice5Fixture implements AutoCloseable {
     }
 
     public WindowsVolumeProbe.Result preflight() throws Exception {
-        assertFalse(WindowsExfatSupport.PRODUCTION.available());
         assertTrue(Files.isDirectory(root.getRoot()));
         var result = new WindowsVolumeProbe().probe(root.getRoot());
         System.out.println("VOLUME " + result);

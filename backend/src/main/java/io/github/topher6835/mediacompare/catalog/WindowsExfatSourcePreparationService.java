@@ -17,7 +17,7 @@ import io.github.topher6835.mediacompare.location.LocationDialect;
 import io.github.topher6835.mediacompare.location.LocationPathParser;
 import io.github.topher6835.mediacompare.session.SessionSourceBoundary;
 
-/** Explicit acceptance only. The production constructor cannot enable exFAT acquisition. */
+/** Explicit acceptance acquires runtime authority separately from durable Source configuration. */
 @Service
 public class WindowsExfatSourcePreparationService {
     @FunctionalInterface interface Acquisition { ExfatRetainedRoot open(Path root) throws IOException; }

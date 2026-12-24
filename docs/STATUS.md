@@ -2,7 +2,9 @@
 
 ## Current State
 
-**Stage 4 accepted by the owner on December 22, 2026.** Both [manual walkthroughs](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) passed the core workflow. Safari required an alternate port on macOS. The approved pushed baseline is `917a72e1a15c4963c3e93ee3322934945dfe192e`.
+**December 23, 2026.** The Windows Slice 6 activation and test corrections remain unstaged and uncommitted on `main` at `74385b69fb30d9f6bdca7c668e35de06f866c0ce`. The pushed baseline keeps exFAT disabled. Independent review approved the local activation for mounted testing. The [mounted safety checks](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-23-windows-qualification) passed. Independent review requested frontend recovery corrections. The local follow-up awaits recheck. Final production approval remains open.
+
+The owner accepted Stage 4 on December 22, 2026. Both [manual walkthroughs](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) passed the core workflow. Safari required an alternate port on macOS.
 
 The nested Session safety correction, including the `session.json` directory follow-up, was independently reviewed and pushed in `f8edb72`.
 
@@ -10,7 +12,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Plan Windows exFAT/VeraCrypt Source qualification.** Reconcile the [remaining Slice 6 gates](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#mandatory-remaining-gates-and-evidence-gaps) with recorded evidence, starting with release during active work and native handle closure. Keep production access disabled.
+**Independently recheck the [Slice 6 recovery corrections](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#recovery-review-corrections) after summary approval.** Keep activation local pending approval of the combined diff and explicit owner authorization.
 
 ## What Currently Works
 
@@ -19,6 +21,12 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 - Review SHA-256 matches, image metadata, JPEG/PNG thumbnails, Library Items and Groups, exact-copy details and read-only cleanup checks. macOS has Finder reveal. Cleanup plans are transient and never authorize changes to originals.
 
 ## Validation and remaining work
+
+**Local metadata corrections, December 23.** Unstaged and uncommitted. Missing scan associations now show an unknown outcome. Both metadata status routes read the Job and stage in one transaction. The original HTTP 500 remains unexplained. Focused backend tests passed (55 passed, nine APFS skips), as did 131 frontend tests, lint and build after review corrections. Headless Edge reopened a copy of the walkthrough Session and loaded four Library images without creating another Job. No repeat mounted or macOS run.
+
+**Windows, December 23.** Two focused offline Maven runs covered 33 distinct suites, counting the repeated host suite once. 256 passed, zero failures or errors. Of 28 skips, 23 require macOS/APFS and five require symbolic-link privileges. Coverage included exact and stale authority admission, injected disabled-policy denial, native channel reads and closure on disposable NTFS, and NTFS regression checks. These focused runs excluded the opt-in mounted harness. The public mounted checks followed separately.
+
+**Mounted Windows checks.** Active release closed all observed catalog handles. Overlap preserved physical counts. Restart rejected stale authority and preserved committed results. Session overlap, reveal and cleanup checks failed safely. The owner confirmed browser controls and restrictions. Both the original and retried metadata Jobs completed despite the false warning. No full backend, frontend or macOS regression suite was repeated.
 
 **Windows, December 22.** The 18 focused backend suites passed 117 tests with 17 skips. All 16 native tests and 53 focused frontend tests passed, as did packaging, build, lint and headless Chrome. The packaged CLI refused outer deletion with a live or idle inner catalog. Junction checks passed. Symbolic-link privileges remain unavailable. With simulated history failures, the attached Library remained usable, reload waited for recovery and manual Open required the matching launch.
 
@@ -42,7 +50,7 @@ These are prior automated runs. The [remaining limits](SESSION_STAGE4_TASK4_ACCE
 
 ## Known Limitations / Not Yet Implemented
 
-- **Windows exFAT/VeraCrypt Sources are a V1 priority.** Slice 6 integration is committed, production access remains disabled and approval is outstanding. Start from the [remaining acceptance gates](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#mandatory-remaining-gates-and-evidence-gaps). The original Mac and Windows workspaces contain a reported protected 11-file activation/test patch. Leave those workspaces untouched and keep the patch out of general development.
+- **Windows exFAT/VeraCrypt Sources are under qualification.** The local change uses the development baseline. The original Mac and Windows workspaces contain a separate reported 11-file activation/test patch. Leave those workspaces untouched.
 - **Private Sessions are planned.** A standard Session can retain paths, hashes, metadata and previews after a Source is offline. Use only non-sensitive fixtures for the [Windows test workflow](ROADMAP.md#windows-test-workflow).
 - Recents, in-app switching and Session deletion UI, Library search and filters, side-by-side comparison, larger previews, Windows Explorer reveal, durable video analysis, Variant and semantic matching, and destructive media cleanup remain open. See the [roadmap](ROADMAP.md).
 

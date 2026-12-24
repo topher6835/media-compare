@@ -15,6 +15,7 @@ import io.github.topher6835.mediacompare.job.JobStage;
 import io.github.topher6835.mediacompare.scan.IndexingInterruptedException;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MediaMetadataJobService {
@@ -110,6 +111,8 @@ public class MediaMetadataJobService {
         }
     }
 
+    // A worker can commit both status changes between the Job and stage queries.
+    @Transactional(readOnly = true)
     public MediaMetadataExecutionDetails find(long jobId) {
         Job job = jobs.findJobById(jobId)
                 .orElseThrow(() -> new NoSuchElementException(
@@ -129,6 +132,7 @@ public class MediaMetadataJobService {
         return new MediaMetadataExecutionDetails(job, stages);
     }
 
+    @Transactional(readOnly = true)
     public java.util.Optional<MediaMetadataExecutionDetails> latest() {
         return jobs.findLatestMediaMetadataJob().map(job -> find(job.id()));
     }

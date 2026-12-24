@@ -115,7 +115,7 @@ class ExfatSlice5FlowTests extends ExfatSlice4TestSupport {
         assertEquals(prior, onlyFile()); assertEquals(1, count("file_entry")); assertEquals(1, count("content_record"));
         var cached = app.getBean(MediaMetadataCache.class).findReusableResult(prior.currentContentId(), ImageIoMediaMetadataDefinition.definition()).orElseThrow();
         assertEquals(43, ((AvailableMediaMetadata) cached).image().width());
-        assertEquals(1, host.opens.get()); assertFalse(WindowsExfatSupport.PRODUCTION.available());
+        assertEquals(1, host.opens.get());
         assertThrows(IllegalStateException.class, () -> app.getBean(MediaMetadataJobService.class).create(request));
     }
 
@@ -388,13 +388,28 @@ class ExfatSlice5FlowTests extends ExfatSlice4TestSupport {
         assertFalse(registry.project(scopes.get(1L)).liveAuthorityAvailable());
     }
 
-    @Test void productionAdmissionGateCannotBeBypassedByTestPreparedWindows() throws Exception {
-        imageScan("png");
+    @Test void productionMetadataAndPreviewRequireTheExactLiveWindow() throws Exception {
+        var scan = imageScan("png");
         var production = app.getBean("exfatContentReadBundles", ExfatContentReadBundles.class);
-        assertThrows(MediaMetadataJobConflictException.class, () -> production.admitMetadata(standalone(1),
-                () -> { fail("Disabled production gate created a Job"); return null; }));
-        assertThrows(MediaMetadataJobConflictException.class, () -> production.admitBatch(standalone(1).authorityWindows()));
-        assertEquals(0, host.opens.get()); assertFalse(WindowsExfatSupport.PRODUCTION.available());
+        var original = standalone(1);
+        var handoff = new CreateMediaMetadataRunRequest(scan.job().scanRunId(), null);
+        var transactions = app.getBean(MediaMetadataJobAcceptance.TransactionalAcceptance.class);
+        var admitted = production.admitMetadata(handoff, transactions::create);
+        long jobId = admitted.details().job().id();
+        assertTrue(admitted.submit());
+        assertEquals(windows.get(1L), production.metadataOwners(jobId).getFirst().window());
+        app.getBean(MediaMetadataInterruptionRecovery.class).failIfActive(jobId, "Test interruption");
+        production.finishMetadata(jobId);
+
+        var current = prepare(1);
+        assertThrows(ExfatAuthorityUnavailableException.class, () -> production.admitMetadata(original,
+                () -> fail("Replaced window admitted a metadata Job")));
+        assertThrows(ExfatAuthorityUnavailableException.class, () -> production.admitBatch(original.authorityWindows()));
+        var batch = production.admitBatch(authorityRequests(1));
+        assertEquals(current, batch.owners().getFirst().window());
+        batch.seal();
+        assertTrue(batch.drained());
+        assertEquals(0, host.opens.get());
     }
 
     @Test void previewRollbackLeavesOnlyDisposableOrphanAfterGuardedInstall() throws Exception {

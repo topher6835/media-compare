@@ -24,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import io.github.topher6835.mediacompare.MediaCompareApplication;
 import io.github.topher6835.mediacompare.filesystem.*;
 import io.github.topher6835.mediacompare.scan.ScanRunService;
+import io.github.topher6835.mediacompare.scan.Version2ExecutionConflictException;
 import io.github.topher6835.mediacompare.scan.Version3ScanExecutionService;
 import io.github.topher6835.mediacompare.session.SessionSourceBoundary;
 
@@ -103,7 +104,7 @@ class WindowsExfatPreparationLifecycleTests {
 
     private Source register() { return sources.insert(new Source(null, "Pictures", "C:\\Photos", "C:\\Photos", 0, 1, 1)); }
 
-    @Test void firstBindCreatesEnvelopesPeriodAndWindowWhileProductionIndexingRemainsDisabled() {
+    @Test void firstBindCreatesEnvelopesPeriodAndWindowButIndexingStillRequiresExplicitAuthority() {
         Source source = register();
         Source ready = preparation.prepare(source.id());
         assertEquals(SourcePreparationState.READY, SourcePreparationState.from(ready));
@@ -116,16 +117,24 @@ class WindowsExfatPreparationLifecycleTests {
         assertTrue(preparation.liveAuthority(source.id()).liveAuthorityAvailable());
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM source_binding_period", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM file_entry", Integer.class));
-        assertFalse(WindowsExfatSupport.PRODUCTION.available());
         assertThrows(IllegalArgumentException.class, () -> CurrentLocationAuthority.requireCurrentHost(ready, scope.context()));
-        SourcePreparationException denied = assertThrows(SourcePreparationException.class,
-                () -> application.getBean(SourcePreparationService.class).prepare(source.id()));
-        assertEquals(SourcePreparationException.Code.PROFILE_UNSUPPORTED, denied.code());
         var request = application.getBean(ScanRunService.class).create(List.of(source.id()));
-        assertThrows(RuntimeException.class, () -> application.getBean(Version3ScanExecutionService.class).create(request.scanRun().id()));
+        assertThrows(Version2ExecutionConflictException.class,
+                () -> application.getBean(Version3ScanExecutionService.class).create(request.scanRun().id()));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM job", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM file_entry WHERE occurrence_token IS NOT NULL", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM source_membership", Integer.class));
+    }
+
+    @Test void disabledPublicPrepareRejectsEvenAnAlreadyBoundLiveSource() {
+        Source ready = preparation.prepare(register().id());
+        var disabled = new WindowsExfatSourcePreparationService(sources, writer, registry,
+                new SessionSourceBoundary(null), root -> fail("Disabled Prepare attempted acquisition"), disabledForTests());
+        var service = application.getBean(SourcePreparationService.class);
+        service.exfatPreparation(disabled);
+        var denied = assertThrows(SourcePreparationException.class, () -> service.prepare(ready.id()));
+        assertEquals(SourcePreparationException.Code.PROFILE_UNSUPPORTED, denied.code());
+        assertEquals(1, roots.size());
     }
 
     @Test void releaseReacquisitionAndIdempotentPrepareChangeNoDurableRowsIncludingLastKnownMemberships() {

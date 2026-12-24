@@ -13,7 +13,7 @@ import java.util.List;
 
 import io.github.topher6835.mediacompare.location.LocationPath;
 
-/** Disabled protected-access boundary; never establishes persisted physical identity. */
+/** Protected exFAT access never establishes persisted physical identity. */
 public final class WindowsExfatHostFileSystem implements HostFileSystem {
     private final WindowsExfatNativeAccess nativeAccess;
     private final WindowsVolumeProbe volumes;
@@ -35,7 +35,7 @@ public final class WindowsExfatHostFileSystem implements HostFileSystem {
     @Override public FileSystemProfile profile(Path path) throws IOException { return volumes.probe(path).profile(); }
     @Override public boolean unsafeElement(Path path, BasicFileAttributes attributes) throws IOException {
         support.requireAvailable();
-        // A pathname-only call does not hold the required chain, even when future support is enabled.
+        // A pathname-only call does not hold the required chain.
         return true;
     }
     @Override public HostFileCheck inspect(LocationPath path, long size, Long second, Integer nano) {

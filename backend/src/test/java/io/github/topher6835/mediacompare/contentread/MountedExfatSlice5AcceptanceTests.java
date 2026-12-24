@@ -73,8 +73,7 @@ class MountedExfatSlice5AcceptanceTests {
             System.out.println("DURABLE PASS Source/context/binding-period unchanged through routine reacquisition");
             manualRemount();
             assertEquals(before, durable());
-            assertFalse(WindowsExfatSupport.PRODUCTION.available());
-            System.out.println("MOUNTED SLICE5 AUTOMATED CHECKS PASS; production exFAT disabled");
+            System.out.println("MOUNTED SLICE5 AUTOMATED CHECKS PASS");
         } finally {
             if (app != null) app.close();
             fixture.close();

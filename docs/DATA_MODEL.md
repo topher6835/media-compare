@@ -12,7 +12,7 @@ V9 adds `preview_asset` as the sixteenth application table without changing exis
 
 ## Implemented Tables
 
-V10 adds paired nullable occurrence/receipt columns and native/token history indexes to FileEntry without adding a table. Existing rows retain null evidence and their IDs/FKs. Historical local production activation and incomplete acceptance are recorded in [the Slice 6 checkpoint](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md); no schema changed during that activation. Production exFAT remains disabled in the development clone. The storage contract and downgrade limitation are recorded below.
+V10 adds paired nullable occurrence/receipt columns and native/token history indexes to FileEntry without adding a table. Existing rows retain null evidence and their IDs/FKs. Historical local production activation and incomplete acceptance are recorded in [the Slice 6 checkpoint](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md); no schema changed during that activation. The qualification build uses the same V10 storage contract and downgrade limitation described below.
 
 ### `source`
 
@@ -114,7 +114,7 @@ No schema migration was needed. `location_context.continuity_evidence_json` acce
 First binding changes the legacy Source dialect to `win-drive`, its root key to canonical `lk1`, and its context/evidence/revision in one guarded transaction with an open binding period. Explicit unbinding retains the structured root and closes that period; fixed-root NTFS rebinding requires a matching closed period and zero ACTIVE memberships. A current bound route requires matching accepted context and Source evidence, revisions, structured containment, and volume serial. v3 admission also requires the current Windows host; a Session opened elsewhere retains readable catalog data without live NTFS authority. UNC remains catalog-representable but is not a Source profile.
 Drive-letter casing is retained in catalog keys. Preparation refuses an existing active context on the same drive with different letter casing rather than creating an overlapping context; case-only original-file path checks use native file identity.
 
-### Windows/exFAT Occurrence Storage (V10; Production Disabled)
+### Windows/exFAT Occurrence Storage (V10)
 
 Slice 3 uses existing JSON columns without a migration or Session-manifest change. The immutable `windows-exfat-context-v1` envelope in `location_context.continuity_evidence_json` contains context UUID/revision, canonical drive-domain lp1/lk1, explicit EXFAT volume profile, eight-digit lowercase serial, canonical volume GUID route/drive root and explicit acceptance provenance/time. The immutable `windows-exfat-source-v1` envelope in `source.binding_evidence_json` contains Source ID/revision, context UUID/revision, configured root and its lk1, separately resolved canonical root lp1/lk1, the same volume evidence, directory/non-link classification and initial binding provenance/time. Configured keys preserve the existing Source binding/unbinding grammar, including case; resolved keys preserve actual canonical spelling. Neither is physical identity.
 

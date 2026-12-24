@@ -1,6 +1,8 @@
 package io.github.topher6835.mediacompare.filesystem;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -27,7 +29,7 @@ class WindowsHostFileSystemTests {
         assertEquals(2, ntfs.inspections);
         probe.profile = FileSystemProfile.EXFAT;
         assertEquals(HostFileStatus.UNVERIFIABLE, host.inspect(path, 1, 1L, 0).status());
-        assertThrows(WindowsFileAccessException.class, () -> host.unsafeElement(Path.of("C:/Photos"), null));
+        assertTrue(host.unsafeElement(Path.of("C:/Photos"), null));
         assertEquals(2, ntfs.inspections);
         assertEquals(4, probe.calls);
         assertFalse(host.supportsProfile(FileSystemProfile.EXFAT));
@@ -40,14 +42,18 @@ class WindowsHostFileSystemTests {
 
     @Test
     void disabledPolicyAndAdaptersNeverAcquireOrEstablishPhysicalAuthority() throws Exception {
-        assertFalse(WindowsExfatSupport.PRODUCTION.available());
-        assertThrows(WindowsFileAccessException.class, () -> WindowsExfatSupport.PRODUCTION.requireAvailable());
-        assertThrows(WindowsFileAccessException.class, () -> new WindowsExfatNative().openDirectory(Path.of("C:/")));
-        assertThrows(WindowsFileAccessException.class, () -> new WindowsExfatNative().openFile(Path.of("C:/A"), () -> { }));
-        var exfat = new WindowsExfatHostFileSystem();
+        var disabled = new WindowsExfatSupport(false);
+        var calls = mock(WindowsExfatNative.Calls.class);
+        var nativeAccess = new WindowsExfatNative(calls, disabled);
+        var exfat = new WindowsExfatHostFileSystem(nativeAccess, new FakeProbe(), disabled);
+        assertThrows(WindowsFileAccessException.class, disabled::requireAvailable);
+        assertThrows(WindowsFileAccessException.class, () -> nativeAccess.openDirectory(Path.of("C:/")));
+        assertThrows(WindowsFileAccessException.class, () -> nativeAccess.openFile(Path.of("C:/A"), () -> { }));
+        assertThrows(WindowsFileAccessException.class, () -> exfat.unsafeElement(Path.of("C:/Photos"), null));
         assertThrows(WindowsFileAccessException.class, () -> exfat.openDirectoryChain(Path.of("C:/Photos")));
         assertThrows(WindowsFileAccessException.class, () -> exfat.openProtectedFile(Path.of("C:/A"), null, () -> { }));
         assertThrows(WindowsFileAccessException.class, () -> exfat.requireSessionStorage(Path.of("C:/")));
+        verifyNoInteractions(calls);
         assertTrue(HostFileSystems.select("Windows 11").supportsProfile(FileSystemProfile.NTFS));
         assertTrue(HostFileSystems.select("Mac OS X").supportsProfile(FileSystemProfile.APFS));
         assertFalse(HostFileSystems.select("Mac OS X").supportsProfile(FileSystemProfile.NTFS));

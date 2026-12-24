@@ -12,13 +12,13 @@ import io.github.topher6835.mediacompare.filesystem.WindowsExfatHostFileSystem;
 import io.github.topher6835.mediacompare.filesystem.WindowsExfatNativeAccess;
 import io.github.topher6835.mediacompare.location.LocationPath;
 
-/** Uses the qualified protected opens; production policy in this boundary is still disabled. */
+/** Discovery uses the protected exFAT host for directory and file opens. */
 final class WindowsExfatNativeDiscoveryAccess implements WindowsExfatDiscoveryAccess {
     private final WindowsExfatHostFileSystem host;
 
     WindowsExfatNativeDiscoveryAccess() { this(new WindowsExfatHostFileSystem()); }
 
-    // Explicit mounted-acceptance construction; production continues using its disabled host.
+    // Explicit host injection for mounted acceptance.
     WindowsExfatNativeDiscoveryAccess(WindowsExfatHostFileSystem host) { this.host = host; }
 
     @Override public Directory retainDirectory(LocationPath route) throws IOException {

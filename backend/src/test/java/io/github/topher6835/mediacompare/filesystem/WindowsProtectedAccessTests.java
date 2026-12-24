@@ -55,12 +55,12 @@ class WindowsProtectedAccessTests {
     }
 
     @Test
-    void realNativeChannelReadsSeeksObservesAndClosesOnNtfs() throws Exception {
+    void productionNativeChannelReadsSeeksObservesAndClosesOnNtfs() throws Exception {
         assertEquals("NTFS", Files.getFileStore(directory).type().toUpperCase());
         Path file = Files.write(directory.resolve("Protected data.bin"), new byte[] {1, 2, 3, 4}).toRealPath();
         var probe = new WindowsVolumeProbe().probe(file);
         assertEquals(FileSystemProfile.NTFS, probe.profile());
-        var access = new WindowsExfatNative(new WindowsExfatNativeCalls(), new WindowsExfatSupport(true));
+        var access = new WindowsExfatNative();
         try (var folder = access.openDirectory(directory);
                 var held = access.openFile(file, () -> { })) {
             assertTrue(folder.observe().directory());

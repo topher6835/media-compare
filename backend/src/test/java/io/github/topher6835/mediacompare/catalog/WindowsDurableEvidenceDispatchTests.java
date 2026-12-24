@@ -57,7 +57,6 @@ class WindowsDurableEvidenceDispatchTests {
         assertEquals("ntfs", CurrentLocationAuthority.requirePersisted(ntfsSource(), ntfsContext()).fileSystemType());
         assertEquals(SourcePreparationState.READY, SourcePreparationState.from(scope().source()));
         assertEquals("exfat", CurrentLocationAuthority.requirePersisted(scope().source(), scope().context()).fileSystemType());
-        assertFalse(WindowsExfatSupport.PRODUCTION.available());
         assertThrows(IllegalArgumentException.class,
                 () -> CurrentLocationAuthority.requireCurrentHost(scope().source(), scope().context()));
     }

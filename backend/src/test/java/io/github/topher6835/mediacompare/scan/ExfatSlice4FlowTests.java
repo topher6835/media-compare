@@ -32,7 +32,6 @@ class ExfatSlice4FlowTests extends ExfatSlice4TestSupport {
         assertEquals(1, app.getBean(JobRepository.class).findJobStageByJobIdAndType(accepted.job().id(), "DISCOVERY").orElseThrow().progressCompleted());
         assertEquals(1, app.getBean(JobRepository.class).findJobStageByJobIdAndType(accepted.job().id(), "CONTENT_ASSIGNMENT").orElseThrow().progressCompleted());
         assertEquals(1, app.getBean(JobRepository.class).findJobStageByJobIdAndType(accepted.job().id(), "CONTENT_HASHING").orElseThrow().progressCompleted());
-        assertFalse(WindowsExfatSupport.PRODUCTION.available());
         assertEquals(4, java.util.UUID.fromString(file.occurrenceToken()).version());
         assertEquals(2, java.util.UUID.fromString(file.occurrenceToken()).variant());
     }
@@ -49,7 +48,6 @@ class ExfatSlice4FlowTests extends ExfatSlice4TestSupport {
         assertEquals(2, count("file_entry")); assertEquals(2, count("source_membership"));
         assertFalse(access.enumerations.containsKey(ROOT.append("Nested").append("Deep")));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM source_membership WHERE source_id=?", Long.class, parent));
-        assertFalse(WindowsExfatSupport.PRODUCTION.available());
     }
 
     @Test void limitedEmptyRootPreservesPriorTopLevelAndDescendantHistory() throws Exception {

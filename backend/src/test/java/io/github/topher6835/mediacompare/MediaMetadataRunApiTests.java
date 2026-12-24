@@ -1,11 +1,16 @@
 package io.github.topher6835.mediacompare;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.nio.file.Path;
 
@@ -27,7 +32,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -39,7 +46,7 @@ class MediaMetadataRunApiTests {
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MediaMetadataJobService metadataJobs;
-    @Autowired private JobRepository jobs;
+    @MockitoSpyBean private JobRepository jobs;
     @Autowired private CatalogRepository catalog;
     @Autowired private ScanRunService scanRuns;
     @Autowired private io.github.topher6835.mediacompare.analysis.MediaMetadataExecutor executor;
@@ -66,6 +73,27 @@ class MediaMetadataRunApiTests {
                 .andExpect(jsonPath("$.jobId").isNumber())
                 .andExpect(jsonPath("$.stage.status").value(org.hamcrest.Matchers.oneOf(
                         "PENDING", "RUNNING", "COMPLETED")));
+    }
+
+    @Test
+    void bothStatusRoutesReadJobAndStageInOneDatabaseSnapshot() throws Exception {
+        long id = metadataJobs.create().job().id();
+        var snapshots = new ArrayList<Object>();
+        org.mockito.stubbing.Answer<Object> recordRead = invocation -> {
+            snapshots.add(TransactionSynchronizationManager.getResource(jdbc.getDataSource()));
+            return invocation.callRealMethod();
+        };
+        doAnswer(recordRead).when(jobs).findJobById(id);
+        doAnswer(recordRead).when(jobs).findJobStagesByJobId(id);
+        doAnswer(recordRead).when(jobs).findLatestMediaMetadataJob();
+
+        for (String path : List.of("/api/media-metadata-runs/" + id, "/api/media-metadata-runs/status")) {
+            snapshots.clear();
+            mvc.perform(get(path)).andExpect(status().isOk());
+            assertEquals(path.endsWith("/status") ? 3 : 2, snapshots.size());
+            assertNotNull(snapshots.getFirst());
+            for (Object snapshot : snapshots) assertSame(snapshots.getFirst(), snapshot);
+        }
     }
 
     @Test

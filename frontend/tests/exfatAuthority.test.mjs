@@ -28,9 +28,10 @@ test('exact Source/windows are sent to indexing and retained for uncertain reque
   globalThis.fetch = async (_url, options) => { body = JSON.parse(options.body); return Response.json({ scanRunId: 3 }) }
   try {
     const windows = [{ sourceId: 12, windowId: uuid }]
-    rememberPendingIndexingStart({ sourceId: 12, requestKey: uuid, authorityWindows: windows })
-    await startIndexingRun(uuid, 12, getPendingIndexingStart().authorityWindows)
-    assert.deepEqual(body, { requestKey: uuid, sourceIds: [12], authorityWindows: windows })
+    rememberPendingIndexingStart({ sourceId: 12, requestKey: uuid, authorityWindows: windows, includeSubfolders: false })
+    const pending = getPendingIndexingStart()
+    await startIndexingRun(pending.requestKey, pending.sourceId, pending.authorityWindows, pending.includeSubfolders)
+    assert.deepEqual(body, { requestKey: uuid, sourceIds: [12], authorityWindows: windows, includeSubfolders: false })
     clearPendingIndexingStart(uuid)
   } finally { globalThis.fetch = previous }
 })
