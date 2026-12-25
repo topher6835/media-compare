@@ -2,6 +2,12 @@
 
 This file records decisions already made. It distinguishes the reviewed V1 implementation target from behavior and architecture that remain open.
 
+## Product release sequence (2026-12-24)
+
+Deliver exact duplicate image finding in V1 so the owner can use and test the application. Existing New and Open Session workflows suffice for V1. Follow with similar images and sets in V2, then video in V3. See the [roadmap](ROADMAP.md) for scope and sequencing.
+
+These release numbers are independent of schema versions and technical milestones. The planned Variant V1.1 fingerprint foundation belongs to product V2. Its existing technical constraints still apply.
+
 ## Windows exFAT Source activation (2026-12-24)
 
 The owner approved the restricted Windows exFAT Source workflow after [mounted qualification and independent review](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance). This closes the October deferral and December activation gate. Keep explicit Prepare/Accept, release before manual dismount, NTFS Session storage and the restrictions on physical actions. Approval covers Windows Sources only.

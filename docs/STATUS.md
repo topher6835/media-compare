@@ -2,6 +2,8 @@
 
 ## Current State
 
+**V1 focus.** Deliver an exact duplicate image finder for owner use and testing. The [release plan](ROADMAP.md#after-v1) puts similar images and sets in V2 and video in V3. The documentation update is local and uncommitted. Application behavior is unchanged.
+
 **Source folder selection** passed independent re-review and was committed and pushed to `main` as `a24dd1ccac0e7605a5f884bf43f796ac00e3a248`. Managed startup offers **Choose folder** to fill the editable Source path. Direct catalog development uses manual entry. Registration and preparation remain separate actions.
 
 **December 24, 2026.** Windows exFAT/VeraCrypt Sources are enabled on `main`. Independent re-review approved the combined Slice 6 diff after all four findings were resolved. The owner [accepted production activation](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) and authorized publication. Commit [2374d57](https://github.com/topher6835/media-compare/commit/2374d5782756d5b67011c408509c0358f01df815) was pushed and verified on GitHub.
@@ -14,7 +16,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Verify Source folder selection on Windows** with disposable folders. Check drive navigation, cancellation, path editing and explicit registration before continuing [Session management](ROADMAP.md#v1-priorities).
+**Verify Source folder selection on Windows** with disposable folders. Check drive navigation, cancellation, path editing and explicit registration using managed startup. The [V1 roadmap](ROADMAP.md#v1-priorities) places the limited-scan metadata job fix next after verification.
 
 ## What Currently Works
 
@@ -56,7 +58,7 @@ These are prior automated runs. The [remaining limits](SESSION_STAGE4_TASK4_ACCE
 
 - **Windows exFAT is Source-only.** Keep Windows Sessions on NTFS. The original Mac and Windows workspaces retain a separate protected patch and remain off limits.
 - **Private Sessions are planned.** A standard Session can retain paths, hashes, metadata and previews after a Source is offline. Use only non-sensitive fixtures for the [Windows test workflow](ROADMAP.md#windows-test-workflow).
-- Recents, in-app switching and Session deletion UI, Library search and filters, side-by-side comparison, larger previews, Windows Explorer reveal, durable video analysis, Variant and semantic matching, and destructive media cleanup remain open. See the [roadmap](ROADMAP.md).
+- Remaining V1 work includes the limited-scan refresh fix, a representative workload check, essential Library search, sorting and filters, group inspection, side-by-side previews, Explorer reveal and end-to-end testing. See [deferred work](ROADMAP.md#later-work) for Session management and other follow-ups.
 
 ## Development references
 

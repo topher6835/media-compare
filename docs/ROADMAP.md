@@ -1,6 +1,6 @@
 # Media Compare roadmap
 
-The V1 goal is to compare images across local folders and a manually mounted Windows VeraCrypt/exFAT Source, review exact duplicates and keep originals safe. macOS and Windows remain supported. See [current status](STATUS.md) for the single next action. Each implementation or activation requires separate authorization.
+V1 gives the owner a working exact duplicate image finder to use and test across local folders and a manually mounted Windows VeraCrypt/exFAT Source. Keep originals safe. macOS and Windows remain supported. See [current status](STATUS.md) for the single next action. Each implementation or activation requires separate authorization.
 
 ## V1 priorities
 
@@ -8,12 +8,19 @@ The V1 goal is to compare images across local folders and a manually mounted Win
 | --- | --- | --- |
 | 1 | Stage 4 complete | [Owner acceptance](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) followed Windows and macOS walkthroughs on December 22, 2026. |
 | 2 | Windows exFAT Source qualification complete | [Owner acceptance](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) followed mounted qualification and independent re-review. Activation shipped to `main` in `2374d57`. |
-| 3 | Simplify Session and Source selection | Make folder selection easy for users registering Sources. Complete essential Session management, including Recents and safe switching. Keep removing a history entry separate from deleting a Session. Review deletion UI separately. |
-| 4 | Check realistic workloads | Prevent duplicate metadata jobs after refreshing a limited scan. Measure indexing, memory, thumbnail refresh and first and subsequent Library pages with representative disposable collections. Use measurements to target changes. |
-| 5 | Find and compare images | Deliver Library search, sorting and filtering, then group detail and side-by-side comparison, followed by larger previews and gallery navigation. |
-| 6 | Windows integration and V1 testing | Add Explorer reveal for supported Sources, verify packaging and exercise the end-to-end workflow on Windows. Repeat relevant macOS regression checks. Keep exFAT physical-action restrictions. |
+| 3 | Verify Source folder selection | Folder selection has shipped. On Windows, check drive navigation, cancellation, path editing and explicit registration with disposable folders. |
+| 4 | Check a representative workload | Prevent duplicate metadata jobs after refreshing a limited scan. Then check indexing, memory, thumbnail refresh and initial and subsequent Library pages on a disposable collection. Optimize only where measurements show a problem. |
+| 5 | Find and compare exact duplicates | Provide essential Library search, sorting and filtering. Let users inspect duplicate groups and compare larger previews side by side. |
+| 6 | Locate originals and test V1 | Add Explorer reveal for supported Sources. Verify the existing Windows package and exercise the workflow on Windows and macOS. Preserve exFAT physical-action restrictions. |
 
-Before V1 sign-off, demonstrate that a user can choose a Session, index test images across supported drives, find known exact copies, inspect them side by side and reopen the catalog with results intact. Record platform limits and unresolved findings for owner review. A passing V1 workflow does not establish privacy protection.
+Before V1 sign-off, demonstrate that a user can create or open a Session, index non-sensitive images across supported drives, find known byte-for-byte copies, inspect them side by side, locate originals where permitted and reopen the catalog with results intact. Record platform limits and unresolved findings for owner review. A passing V1 workflow does not establish privacy protection.
+
+## After V1
+
+Use the owner's V1 testing to guide improvements.
+
+- **V2 — Similar images and sets.** Start with the [Variant fingerprint foundation](DECISIONS.md#approved-variant-matching-architecture-planned). Define similarity criteria and what constitutes a set before implementing grouping. Keep semantic and AI matching separate.
+- **V3 — Video.** Plan video support after V2. The feature scope and acceptance criteria remain open.
 
 ## Windows test workflow
 
@@ -39,7 +46,6 @@ The December 2026 review findings remain open unless marked otherwise.
 ## Later work
 
 - Revisit Session naming guidance, visible Open progress and Safari showing another local app on port 8081. Port `0` worked around the Safari issue.
-
 - [Private Sessions](DECISIONS.md#private-sessions) are a separate privacy milestone. Defer implementation and comprehensive Windows validation during non-sensitive qualification. Revisit before using sensitive media.
-- After Windows V1 testing, resume the [Variant fingerprint foundation](DECISIONS.md#approved-variant-matching-architecture-planned), then plan visual comparison rules. Keep semantic and AI matching separate.
-- macOS exFAT support, exFAT Session storage, durable video analysis and destructive cleanup remain outside the current work. No automatic VeraCrypt control is planned.
+- Defer Recents, in-app Session switching, Session deletion UI, advanced gallery navigation, cosmetic refinements and installer distribution. Removing history must never delete a Session or original media.
+- macOS exFAT support, exFAT Session storage and destructive cleanup remain outside the current work. No automatic VeraCrypt control is planned.
