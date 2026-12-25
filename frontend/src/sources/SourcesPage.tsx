@@ -7,7 +7,9 @@ import {
 } from 'react'
 import { Link } from 'react-router-dom'
 
+import { currentCatalogId } from '../api/connection.ts'
 import { ApiError } from '../api/http.ts'
+import { FolderBrowser } from '../session/FolderBrowser.tsx'
 import { SourceAuthorityControls, type AuthorityReleaseMessage } from './SourceAuthorityControls.tsx'
 import { metadataHasIssues } from './metadataWorkflow.ts'
 import { useMetadataWorkflow, type MetadataPhase } from './useMetadataWorkflow.ts'
@@ -353,6 +355,7 @@ export function SourcesPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [formSuccess, setFormSuccess] = useState<string | null>(null)
   const [isRegistering, setIsRegistering] = useState(false)
+  const [selectingSourceFolder, setSelectingSourceFolder] = useState(false)
   const [preparingSourceId, setPreparingSourceId] = useState<number | null>(null)
   const [preparationMessage, setPreparationMessage] = useState<{
     sourceId: number
@@ -561,7 +564,7 @@ export function SourcesPage() {
 
   async function submitSource(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (registrationLock.current) return
+    if (registrationLock.current || selectingSourceFolder) return
 
     const validationMessage = validateSourceRegistration(form)
     if (validationMessage) {
@@ -815,13 +818,18 @@ export function SourcesPage() {
                 }))
               }
             />
+            {currentCatalogId() !== null && (
+              <button type="button" disabled={isRegistering || selectingSourceFolder} onClick={() => setSelectingSourceFolder(true)}>
+                Choose folder
+              </button>
+            )}
             <p className="field-help" id="source-path-help">
               Examples: <code>/Users/chris/Pictures</code> or{' '}
               <code>C:\Users\Chris\Pictures</code>
             </p>
           </div>
 
-          <button type="submit" disabled={isRegistering}>
+          <button type="submit" disabled={isRegistering || selectingSourceFolder}>
             {isRegistering ? 'Registering…' : 'Register Source'}
           </button>
           {formError && (
@@ -836,6 +844,17 @@ export function SourcesPage() {
           )}
         </form>
       </section>
+
+      {selectingSourceFolder && <FolderBrowser
+        mode="source"
+        onSelect={(rootPath) => {
+          setForm((current) => ({ ...current, rootPath }))
+          setSelectingSourceFolder(false)
+          setFormError(null)
+          setFormSuccess(null)
+        }}
+        onCancel={() => setSelectingSourceFolder(false)}
+      />}
 
       {startMessage && (
         <p

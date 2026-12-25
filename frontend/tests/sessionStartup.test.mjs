@@ -118,3 +118,18 @@ test('reusable folder browser has Open and New modes without creating Sessions',
   const future = renderToStaticMarkup(createElement(FolderBrowser, { mode: 'new', onSelect() {}, onCancel() {} }))
   assert.match(future, /Select an existing parent folder/)
 })
+
+test('only a managed catalog offers Source browsing and both modes allow manual registration', async () => {
+  const { SourcesPage } = await import('../src/sources/SourcesPage.tsx')
+  const { attachCatalog } = await import('../src/api/connection.ts')
+  const render = () => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SourcesPage)))
+  const direct = render()
+  assert.doesNotMatch(direct, /Choose folder/)
+  attachCatalog('managed-launch')
+  const managed = render()
+  assert.match(managed, /type="button"[^>]*>Choose folder/)
+  for (const html of [direct, managed]) {
+    assert.match(html, /id="source-root-path"/)
+    assert.match(html, /type="submit"[^>]*>Register Source/)
+  }
+})

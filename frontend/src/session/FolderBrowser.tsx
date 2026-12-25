@@ -2,13 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { getDirectories, getFilesystemRoots, validateSession, type DirectoryListing, type Folder, type SessionValidation } from '../api/filesystem.ts'
 
 interface Props {
-  mode: 'open' | 'new'
+  mode: 'open' | 'new' | 'source'
   onSelect: (path: string) => void
   onCancel: () => void
   busy?: boolean
 }
 
-/** Browsing and selection are read-only in both modes. */
+/** Browsing and selection are read-only. Source selection does not validate a Session. */
 export function FolderBrowser({ mode, onSelect, onCancel, busy = false }: Props) {
   const [roots, setRoots] = useState<Folder[]>([])
   const [listing, setListing] = useState<DirectoryListing | null>(null)
@@ -25,7 +25,7 @@ export function FolderBrowser({ mode, onSelect, onCancel, busy = false }: Props)
     getFilesystemRoots(controller.signal).then((nextRoots) => {
       if (controller.signal.aborted) return
       setRoots(nextRoots)
-      if (mode === 'new') {
+      if (mode !== 'open') {
         const home = nextRoots.find((root) => root.name === 'Home')
         if (home) {
           setTarget((current) => current ?? { path: home.path, filter: '' })
@@ -63,10 +63,10 @@ export function FolderBrowser({ mode, onSelect, onCancel, busy = false }: Props)
     setTarget({ path, filter: nextFilter })
   }
   function enterPath(event: FormEvent) { event.preventDefault(); navigate(pathInput) }
-  const selectable = !loading && listing !== null && (mode === 'new' || validation?.kind === 'VALID_SESSION')
+  const selectable = !loading && listing !== null && (mode !== 'open' || validation?.kind === 'VALID_SESSION')
 
   return <section className="folder-browser" aria-labelledby="folder-browser-title" aria-busy={loading || busy}>
-    <h2 id="folder-browser-title">{mode === 'open' ? 'Open Existing Session' : 'Choose a new Session location'}</h2>
+    <h2 id="folder-browser-title">{mode === 'open' ? 'Open Existing Session' : mode === 'new' ? 'Choose a new Session location' : 'Choose a Source folder'}</h2>
     <fieldset disabled={busy}>
       <legend>Locations</legend>
       <div className="folder-actions">
@@ -100,8 +100,9 @@ export function FolderBrowser({ mode, onSelect, onCancel, busy = false }: Props)
         {validation && <p role="status"><strong>{validation.kind === 'VALID_SESSION' ? 'Media Compare Session' : validation.kind === 'DIRECTORY' ? 'Ordinary folder' : 'Cannot open Session'}</strong>: {validation.message}</p>}
       </>}
       {mode === 'new' && <p>Select an existing parent folder. Nothing is created while browsing.</p>}
+      {mode === 'source' && <p>Select an existing folder to fill the Source path. Registration remains a separate step.</p>}
       <div className="folder-actions">
-        <button type="button" disabled={!selectable} onClick={() => { if (listing) onSelect(listing.path) }}>{mode === 'open' ? 'Open this Session' : 'Select folder'}</button>
+        <button type="button" disabled={!selectable} onClick={() => { if (listing) onSelect(listing.path) }}>{mode === 'open' ? 'Open this Session' : mode === 'source' ? 'Use this folder' : 'Select folder'}</button>
         <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </fieldset>

@@ -2,6 +2,8 @@
 
 ## Current State
 
+**Source folder selection.** Implemented locally against `bec87ed616e4a8c79840e5e8a8d2efa99f607db7`. Managed startup offers **Choose folder** to fill the editable Source path. Direct catalog development uses manual entry. Registration and preparation remain separate actions.
+
 **December 24, 2026.** Windows exFAT/VeraCrypt Sources are enabled on `main`. Independent re-review approved the combined Slice 6 diff after all four findings were resolved. The owner [accepted production activation](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) and authorized publication. Commit [2374d57](https://github.com/topher6835/media-compare/commit/2374d5782756d5b67011c408509c0358f01df815) was pushed and verified on GitHub.
 
 The owner accepted Stage 4 on December 22, 2026. Both [manual walkthroughs](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) passed the core workflow. Safari required an alternate port on macOS.
@@ -12,7 +14,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Plan Source folder selection for registration** under [V1 priority 3](ROADMAP.md#v1-priorities). Review the existing Session folder browser and how a user can choose a Source on Windows and macOS while retaining manual path entry and explicit preparation. Either development checkout can host planning without a mounted drive. Discuss scope with the owner before implementation.
+**Verify Source folder selection on Windows** with disposable folders. Check drive navigation, cancellation, path editing and explicit registration before continuing [Session management](ROADMAP.md#v1-priorities).
 
 ## What Currently Works
 
@@ -21,6 +23,8 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 - Review SHA-256 matches, image metadata, JPEG/PNG thumbnails, Library Items and Groups, exact-copy details and read-only cleanup checks. macOS has Finder reveal. Cleanup plans are transient and never authorize changes to originals.
 
 ## Validation and remaining work
+
+**Source selection, macOS.** All 37 focused startup, creation and connection tests passed, including a render check for managed and direct modes. Build and lint passed. A temporary headless Chrome check exercised managed Home browsing, a missing folder, cancellation, Unicode selection and editing to an unavailable path. Only explicit registration sent a POST. Direct mode was checked by rendering only.
 
 **Metadata recovery, December 23–24.** Missing scan associations now show an unknown outcome. Both metadata status routes read the Job and stage in one transaction. The original HTTP 500 remains unexplained. Focused backend tests passed (55 passed, nine APFS skips), as did 131 frontend tests, lint and build after review corrections. Headless Edge reopened a copy of the walkthrough Session and loaded four Library images without creating another Job. No repeat mounted or macOS run.
 
