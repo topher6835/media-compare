@@ -2,7 +2,7 @@
 
 ## Current State
 
-**Source folder selection.** Implemented locally against `bec87ed616e4a8c79840e5e8a8d2efa99f607db7`. Managed startup offers **Choose folder** to fill the editable Source path. Direct catalog development uses manual entry. Registration and preparation remain separate actions.
+**Source folder selection** passed independent re-review and was committed and pushed to `main` as `a24dd1ccac0e7605a5f884bf43f796ac00e3a248`. Managed startup offers **Choose folder** to fill the editable Source path. Direct catalog development uses manual entry. Registration and preparation remain separate actions.
 
 **December 24, 2026.** Windows exFAT/VeraCrypt Sources are enabled on `main`. Independent re-review approved the combined Slice 6 diff after all four findings were resolved. The owner [accepted production activation](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) and authorized publication. Commit [2374d57](https://github.com/topher6835/media-compare/commit/2374d5782756d5b67011c408509c0358f01df815) was pushed and verified on GitHub.
 
