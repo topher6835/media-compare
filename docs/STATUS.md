@@ -2,7 +2,7 @@
 
 ## Current State
 
-**V1 focus.** Deliver an exact duplicate image finder for owner use and testing. The [release plan](ROADMAP.md#after-v1) puts similar images and sets in V2 and video in V3. The documentation update is local and uncommitted. Application behavior is unchanged.
+**V1 focus.** Deliver an exact duplicate image finder for owner use and testing. The [release plan](ROADMAP.md#after-v1) published in `ce92e2d` puts similar images and sets in V2 and video in V3.
 
 **Source folder selection** passed independent re-review and was committed and pushed to `main` as `a24dd1ccac0e7605a5f884bf43f796ac00e3a248`. Managed startup offers **Choose folder** to fill the editable Source path. Direct catalog development uses manual entry. Registration and preparation remain separate actions.
 
@@ -16,7 +16,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Verify Source folder selection on Windows** with disposable folders. Check drive navigation, cancellation, path editing and explicit registration using managed startup. The [V1 roadmap](ROADMAP.md#v1-priorities) places the limited-scan metadata job fix next after verification.
+**Prevent duplicate metadata jobs after reloading a folder-only scan.** Reproduce the [limited-scan issue](ROADMAP.md#review-findings) during an active job and after completion. Preserve the selected folder scope and explicit retry behavior before measuring representative workloads.
 
 ## What Currently Works
 
@@ -25,6 +25,8 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 - Review SHA-256 matches, image metadata, JPEG/PNG thumbnails, Library Items and Groups, exact-copy details and read-only cleanup checks. macOS has Finder reveal. Cleanup plans are transient and never authorize changes to originals.
 
 ## Validation and remaining work
+
+**Source selection, Windows, December 25, 2026.** At `ce92e2d`, the frontend build and all nine focused startup tests passed. Headless Edge used the local management server and a disposable NTFS Session. Navigating D: and cancelling preserved the name and manual path. The browser blocked selection of a missing folder, navigated into and out of a Unicode subfolder and filled the editable path on selection. Only Register Source submitted the edited, unavailable path. After clean shutdown, SQLite showed one Source, zero jobs and zero scans. Integrity and foreign-key checks passed. The missing folder remained absent. This automated check excluded preparation, mounted media and direct catalog mode.
 
 **Source selection, macOS.** All 37 focused startup, creation and connection tests passed, including a render check for managed and direct modes. Build and lint passed. A temporary headless Chrome check exercised managed Home browsing, a missing folder, cancellation, Unicode selection and editing to an unavailable path. Only explicit registration sent a POST. Direct mode was checked by rendering only.
 
