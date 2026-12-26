@@ -2,7 +2,9 @@
 
 ## Current State
 
-**December 25, 2026.** The native folder-only metadata reload fix is local and uncommitted on `dc6d11b8ab44b077e51db07b9074879b01441d38`. A running catalog reuses the metadata Job for that scan across browser reloads. A new attempt requires explicit retry of the current failed Job. The association ends when the catalog process exits.
+**December 25, 2026.** The [Windows workload check](WINDOWS_WORKLOAD_2026_12_25.md) completed on `fc9b8b2d3afbbb4ee5143a751bedc4969cf3a016`. Analyzing 300 generated files took 4 min 11 s. Exact Duplicates found all 60 pairs. New previews took 11–16 s per tested viewport. Per-file database commits are the first performance concern to investigate.
+
+The native folder-only metadata reload fix was pushed to `main` in `fc9b8b2`. A running catalog reuses the metadata Job for that scan across browser reloads. A new attempt requires explicit retry of the current failed Job. The association ends when the catalog process exits.
 
 **V1 focus.** Deliver an exact duplicate image finder for owner use and testing. The [release plan](ROADMAP.md#after-v1) published in `ce92e2d` puts similar images and sets in V2 and video in V3.
 
@@ -18,7 +20,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Review the folder-only metadata reload fix** before the [representative workload check](ROADMAP.md#v1-priorities). Verify that reload follows the same Job and that an old retry cannot replace a newer attempt.
+**Discuss a bounded native content assignment experiment** with the owner. Review the [timings and safety checks](WINDOWS_WORKLOAD_2026_12_25.md#what-to-investigate-first) before authorizing changes. No optimization has been implemented.
 
 ## What Currently Works
 
@@ -64,7 +66,7 @@ These are prior automated runs. The [remaining limits](SESSION_STAGE4_TASK4_ACCE
 
 - **Windows exFAT is Source-only.** Keep Windows Sessions on NTFS. The original Mac and Windows workspaces retain a separate protected patch and remain off limits.
 - **Private Sessions are planned.** A standard Session can retain paths, hashes, metadata and previews after a Source is offline. Use only non-sensitive fixtures for the [Windows test workflow](ROADMAP.md#windows-test-workflow).
-- Remaining V1 work includes a representative workload check, essential Library search, sorting and filters, group inspection, side-by-side previews, Explorer reveal and end-to-end testing. See [deferred work](ROADMAP.md#later-work) for Session management and other follow-ups.
+- Remaining V1 work includes performance follow-up, essential Library search, sorting and filters, group inspection, side-by-side previews, Explorer reveal and end-to-end testing. See [deferred work](ROADMAP.md#later-work) for Session management and other follow-ups.
 
 ## Development references
 

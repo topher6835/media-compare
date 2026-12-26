@@ -9,7 +9,7 @@ V1 gives the owner a working exact duplicate image finder to use and test across
 | 1 | Stage 4 complete | [Owner acceptance](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) followed Windows and macOS walkthroughs on December 22, 2026. |
 | 2 | Windows exFAT Source qualification complete | [Owner acceptance](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) followed mounted qualification and independent re-review. Activation shipped to `main` in `2374d57`. |
 | 3 | Source folder selection verified | [Managed browser checks](STATUS.md#validation-and-remaining-work) passed on Windows and macOS, including cancellation, path editing and explicit registration. |
-| 4 | Check a representative workload | After review of the folder-only reload fix, check indexing, memory, thumbnail refresh and initial and subsequent Library pages on a disposable collection. Optimize only where measurements show a problem. |
+| 4 | Windows workload measured | The [300-image run](WINDOWS_WORKLOAD_2026_12_25.md) identified slow per-file processing and new previews. Review a bounded assignment experiment before changing transaction behavior. |
 | 5 | Find and compare exact duplicates | Provide essential Library search, sorting and filtering. Let users inspect duplicate groups and compare larger previews side by side. |
 | 6 | Locate originals and test V1 | Add Explorer reveal for supported Sources. Verify the existing Windows package and exercise the workflow on Windows and macOS. Preserve exFAT physical-action restrictions. |
 
@@ -39,8 +39,8 @@ The December 2026 review findings remain open unless marked otherwise.
 | Session loss protection (resolved) | Creation and deletion guards in `f8edb72` passed focused macOS and [Windows checks](SESSION_STAGE4_TASK4_ACCEPTANCE.md#windows-verification-of-the-session-corrections), including refusal to delete an outer Session with a live inner catalog. Windows junctions passed. Privileged symlinks remain unverified. |
 | Creation recovery (resolved) | Chrome checks on macOS and Windows with simulated outages verified continued use after attachment, recovery on reload and rejection of stale launches without replay. Windows also verified manual Open launch matching as history returned. |
 | Assess early | Windows qualification reported four high-severity npm findings. Reassess the locked dependency tree, distinguish build and runtime exposure and review targeted changes before packaging. |
-| Folder-only reload | The local fix reuses the native metadata job across browser reloads in a running catalog. Explicit retry targets a failed attempt. Reopening a Session after catalog restart can still create another job. |
-| During scale testing | Group pages rebuild the selected graph and scan eligible items in 500-item batches. Measure repeated integrity queries and thumbnail-triggered refresh before choosing an optimization. Preserve correct membership and counts. |
+| Folder-only reload | The fix in `fc9b8b2` reuses the native metadata job across browser reloads in a running catalog. Explicit retry targets a failed attempt. Reopening a Session after catalog restart can still create another job. |
+| Library refresh | An uncached Groups viewport triggered 14 page reads while 18 images loaded. [Integrity checks](WINDOWS_WORKLOAD_2026_12_25.md#library-and-duplicates) took a median 2.69 ms in isolation. Reassess graph rebuilding above the 500-item batch size before changing queries. |
 | Before any destructive cleanup | APFS/NTFS hash reuse can miss changes with identical size and modification time. Evaluate explicit full rehash. Preserve live preflight hashing and require fresh checks immediately before any future mutation. |
 
 ## Later work
