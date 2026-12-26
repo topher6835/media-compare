@@ -92,6 +92,23 @@ test('a transient GET error keeps polling the exact Job and only confirmed failu
   assert.deepEqual(calls, ['/api/media-metadata-runs', ...Array(3).fill('/api/media-metadata-runs/7')])
 })
 
+test('native folder-only reload follows the returned Job and explicit retry identifies the failed attempt', async (t) => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push(options.body ? JSON.parse(options.body) : url)
+    const retry = calls.length > 2
+    return Response.json({ ...run(retry ? 'COMPLETED' : 'FAILED', 200), jobId: retry ? 9 : 8 })
+  })
+  const check = retry => exactMetadataStatus(80, null, true, retry, new AbortController().signal)
+  assert.equal((await check(false)).state, 'failed')
+  assert.equal((await check(true)).state, 'complete')
+  assert.equal((await check(false)).run.jobId, 9)
+  assert.deepEqual(calls, [
+    { indexingScanRunId: 80 }, '/api/media-metadata-runs/8',
+    { indexingScanRunId: 80, retryOfJobId: 8 }, '/api/media-metadata-runs/9', '/api/media-metadata-runs/9',
+  ])
+})
+
 test('fresh completed indexing starts metadata exactly when no newer pass exists', () => {
   assert.equal(metadataAction(200, { active: null, latest: null }), 'start')
   assert.equal(metadataAction(200, { active: null, latest: run('COMPLETED', 199) }), 'start')

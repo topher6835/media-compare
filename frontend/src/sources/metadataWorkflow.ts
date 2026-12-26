@@ -43,7 +43,10 @@ export async function exactMetadataStatus(
     try {
       let started: MediaMetadataRun
       try {
-        started = await startMediaMetadataRun({ indexingScanRunId: scanRunId })
+        const retryNative = limitedScan && sourceIds === null && forceRetry && jobId !== undefined
+        started = await startMediaMetadataRun(retryNative
+          ? { indexingScanRunId: scanRunId, retryOfJobId: jobId }
+          : { indexingScanRunId: scanRunId })
       } catch (error) {
         if (limitedScan || !forceRetry || !sourceIds?.length || !(error instanceof ApiError) || error.status !== 409) throw error
         const sources = await getSources(signal)

@@ -2,6 +2,8 @@
 
 ## Current State
 
+**December 25, 2026.** The native folder-only metadata reload fix is local and uncommitted on `dc6d11b8ab44b077e51db07b9074879b01441d38`. A running catalog reuses the metadata Job for that scan across browser reloads. A new attempt requires explicit retry of the current failed Job. The association ends when the catalog process exits.
+
 **V1 focus.** Deliver an exact duplicate image finder for owner use and testing. The [release plan](ROADMAP.md#after-v1) published in `ce92e2d` puts similar images and sets in V2 and video in V3.
 
 **Source folder selection** passed independent re-review and was committed and pushed to `main` as `a24dd1ccac0e7605a5f884bf43f796ac00e3a248`. Managed startup offers **Choose folder** to fill the editable Source path. Direct catalog development uses manual entry. Registration and preparation remain separate actions.
@@ -16,7 +18,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Prevent duplicate metadata jobs after reloading a folder-only scan.** Reproduce the [limited-scan issue](ROADMAP.md#review-findings) during an active job and after completion. Preserve the selected folder scope and explicit retry behavior before measuring representative workloads.
+**Review the folder-only metadata reload fix** before the [representative workload check](ROADMAP.md#v1-priorities). Verify that reload follows the same Job and that an old retry cannot replace a newer attempt.
 
 ## What Currently Works
 
@@ -25,6 +27,8 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 - Review SHA-256 matches, image metadata, JPEG/PNG thumbnails, Library Items and Groups, exact-copy details and read-only cleanup checks. macOS has Finder reveal. Cleanup plans are transient and never authorize changes to originals.
 
 ## Validation and remaining work
+
+**Folder-only reload, Windows, December 25.** Before correction, the repeated NTFS request conflicted while pending and created Job 3 after Job 2 completed. After correction, 67 focused backend tests and 133 frontend tests passed, as did build and lint. Backend coverage included pending replay, failed attempts, stale retries and separate scans. Managed headless Edge reloaded during and after Job 2. Three requests produced one completed metadata Job for 12 top-level images. The nested image was excluded. SQLite integrity and foreign keys passed. A 300-image attempt exceeded the browser harness timeout during indexing. Performance, macOS and mounted media were outside this check.
 
 **Source selection, Windows, December 25, 2026.** At `ce92e2d`, the frontend build and all nine focused startup tests passed. Headless Edge used the local management server and a disposable NTFS Session. Navigating D: and cancelling preserved the name and manual path. The browser blocked selection of a missing folder, navigated into and out of a Unicode subfolder and filled the editable path on selection. Only Register Source submitted the edited, unavailable path. After clean shutdown, SQLite showed one Source, zero jobs and zero scans. Integrity and foreign-key checks passed. The missing folder remained absent. This automated check excluded preparation, mounted media and direct catalog mode.
 
@@ -60,7 +64,7 @@ These are prior automated runs. The [remaining limits](SESSION_STAGE4_TASK4_ACCE
 
 - **Windows exFAT is Source-only.** Keep Windows Sessions on NTFS. The original Mac and Windows workspaces retain a separate protected patch and remain off limits.
 - **Private Sessions are planned.** A standard Session can retain paths, hashes, metadata and previews after a Source is offline. Use only non-sensitive fixtures for the [Windows test workflow](ROADMAP.md#windows-test-workflow).
-- Remaining V1 work includes the limited-scan refresh fix, a representative workload check, essential Library search, sorting and filters, group inspection, side-by-side previews, Explorer reveal and end-to-end testing. See [deferred work](ROADMAP.md#later-work) for Session management and other follow-ups.
+- Remaining V1 work includes a representative workload check, essential Library search, sorting and filters, group inspection, side-by-side previews, Explorer reveal and end-to-end testing. See [deferred work](ROADMAP.md#later-work) for Session management and other follow-ups.
 
 ## Development references
 

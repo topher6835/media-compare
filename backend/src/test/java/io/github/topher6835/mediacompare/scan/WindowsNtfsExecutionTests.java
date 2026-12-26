@@ -26,6 +26,9 @@ import io.github.topher6835.mediacompare.location.*;
 import io.github.topher6835.mediacompare.matching.*;
 import io.github.topher6835.mediacompare.preview.*;
 import io.github.topher6835.mediacompare.session.Session;
+import io.github.topher6835.mediacompare.web.CreateMediaMetadataRunRequest;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.nio.ByteBuffer;
@@ -40,6 +43,63 @@ import org.junit.jupiter.api.condition.OS;
 @EnabledOnOs(OS.WINDOWS)
 class WindowsNtfsExecutionTests {
     @TempDir(factory = CheckoutTempDirFactory.class) Path directory;
+
+    @Test
+    void folderOnlyReloadFollowsPendingAndCompletedMetadata() throws Exception {
+        Path session = Session.create(directory.resolve("session")).root();
+        Path root = Files.createDirectory(directory.resolve("photos"));
+        Path nested = Files.createDirectory(root.resolve("nested"));
+        assertTrue(ImageIO.write(new BufferedImage(12, 12, BufferedImage.TYPE_INT_RGB), "PNG", root.resolve("top.png").toFile()));
+        Files.copy(root.resolve("top.png"), nested.resolve("child.png"));
+        try (var app = new SpringApplicationBuilder(MediaCompareApplication.class).web(WebApplicationType.NONE)
+                .run("--media-compare.session-root=" + session, "--media-compare.test-catalog-override=false",
+                        "--logging.level.root=ERROR")) {
+            var source = app.getBean(SourceService.class).register("Photos", root.toString());
+            app.getBean(SourcePreparationService.class).prepare(source.id());
+            long id = scan(app, source.id(), false).scanRun().id();
+            var request = new CreateMediaMetadataRunRequest(id, null);
+            var background = app.getBean(MediaMetadataBackgroundService.class);
+            var jobs = app.getBean(MediaMetadataJobService.class);
+            var release = new CountDownLatch(1);
+            app.getBean(MediaMetadataExecutor.class).execute(() -> {
+                try { release.await(15, TimeUnit.SECONDS); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            });
+            long first;
+            try {
+                first = background.start(request).job().id();
+                assertEquals("PENDING", jobs.find(first).job().status());
+                assertEquals(first, background.start(request).job().id());
+            } finally {
+                release.countDown();
+            }
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (List.of("PENDING", "RUNNING").contains(jobs.find(first).job().status())
+                    && System.nanoTime() < deadline) Thread.sleep(20);
+            assertEquals("COMPLETED", jobs.find(first).job().status());
+            assertEquals(first, background.start(request).job().id());
+            var jdbc = app.getBean(JdbcTemplate.class);
+            assertEquals(1, count(jdbc, "job WHERE job_type='MEDIA_METADATA'"));
+            assertEquals(1, count(jdbc, "file_entry"));
+
+            // Leave the next scan's metadata pending to simulate a scheduling failure deterministically.
+            long next = scan(app, source.id(), false).scanRun().id();
+            var second = new CreateMediaMetadataRunRequest(next, null);
+            long failed = jobs.create(second).details().job().id();
+            var recovery = app.getBean(MediaMetadataInterruptionRecovery.class);
+            recovery.failIfActive(failed, "Execution could not be scheduled");
+            assertEquals(failed, background.start(second).job().id());
+            assertEquals(first, background.start(request).job().id());
+            var retry = new CreateMediaMetadataRunRequest(next, null, failed);
+            var replacement = jobs.create(retry);
+            assertTrue(replacement.submit());
+            long replacementId = replacement.details().job().id();
+            assertNotEquals(failed, replacementId);
+            recovery.failIfActive(replacementId, "Execution could not be scheduled");
+            assertEquals(replacementId, background.start(retry).job().id());
+            assertEquals(3, count(jdbc, "job WHERE job_type='MEDIA_METADATA'"));
+        }
+    }
 
     @Test
     void realSessionScansImagesReadsOriginalsAndPreservesBindingHistory() throws Exception {
@@ -177,7 +237,13 @@ class WindowsNtfsExecutionTests {
 
     private static IndexingRunDetails scan(org.springframework.context.ConfigurableApplicationContext app,
             long sourceId) throws Exception {
-        long id = app.getBean(IndexingRunService.class).start(UUID.randomUUID().toString(), List.of(sourceId)).run().scanRun().id();
+        return scan(app, sourceId, true);
+    }
+
+    private static IndexingRunDetails scan(org.springframework.context.ConfigurableApplicationContext app,
+            long sourceId, boolean recursive) throws Exception {
+        long id = app.getBean(IndexingRunService.class)
+                .start(UUID.randomUUID().toString(), List.of(sourceId), List.of(), recursive).run().scanRun().id();
         var reads = app.getBean(IndexingRunReadService.class);
         long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
         IndexingRunDetails result;

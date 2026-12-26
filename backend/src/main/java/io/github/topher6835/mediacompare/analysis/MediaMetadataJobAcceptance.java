@@ -10,6 +10,8 @@ import io.github.topher6835.mediacompare.catalog.CatalogRepository;
 import io.github.topher6835.mediacompare.filesystem.WindowsDurableEvidenceFormat;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
 import io.github.topher6835.mediacompare.job.Job;
@@ -23,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class MediaMetadataJobAcceptance {
 
     private final ReentrantLock admissionLock = new ReentrantLock();
+    // Catalog lifetime only. Publish the ID under admissionLock after the transaction commits.
+    private final Map<Long, Long> nativeLimitedJobs = new HashMap<>();
     private final TransactionalAcceptance transactions;
 
     public MediaMetadataJobAcceptance(TransactionalAcceptance transactions) {
@@ -46,8 +50,15 @@ public class MediaMetadataJobAcceptance {
             CreateMediaMetadataRunRequest request) {
         admissionLock.lock();
         try {
-            var nativeLimited = transactions.createLimitedNative(request.indexingScanRunId());
-            return nativeLimited != null ? nativeLimited : contentBundles.admitMetadata(request, transactions::create);
+            Long scanId = request.indexingScanRunId();
+            Long previous = nativeLimitedJobs.get(scanId);
+            if (request.retryOfJobId() != null && previous == null) {
+                throw new MediaMetadataJobConflictException("No native folder-only attempt for this scan");
+            }
+            var nativeLimited = transactions.createLimitedNative(scanId, previous, request.retryOfJobId());
+            if (nativeLimited == null) return contentBundles.admitMetadata(request, transactions::create);
+            nativeLimitedJobs.put(scanId, nativeLimited.details().job().id());
+            return nativeLimited;
         }
         finally { admissionLock.unlock(); }
     }
@@ -76,7 +87,7 @@ public class MediaMetadataJobAcceptance {
         }
 
         @Transactional
-        public ExfatContentReadBundles.MetadataAdmission createLimitedNative(Long id) {
+        public ExfatContentReadBundles.MetadataAdmission createLimitedNative(Long id, Long previous, Long retryOfJobId) {
             if (id == null) return null;
             jobs.reserveAdmissionWrite();
             if (limitedScanId(id) == null) return null;
@@ -92,6 +103,14 @@ public class MediaMetadataJobAcceptance {
                 if ("win-drive".equals(source.rootPathDialect())
                         && WindowsDurableEvidenceFormat.identify(source.bindingEvidenceJson())
                         == WindowsDurableEvidenceFormat.EXFAT_SOURCE) return null;
+            }
+            if (previous != null) {
+                Job job = jobs.findJobById(previous).orElseThrow();
+                // A stale retry follows the newer attempt, even if it too has failed.
+                if (!previous.equals(retryOfJobId) || !"FAILED".equals(job.status())) {
+                    var details = new MediaMetadataExecutionDetails(job, jobs.findJobStagesByJobId(previous));
+                    return new ExfatContentReadBundles.MetadataAdmission(details, false);
+                }
             }
             return new ExfatContentReadBundles.MetadataAdmission(create(), true);
         }

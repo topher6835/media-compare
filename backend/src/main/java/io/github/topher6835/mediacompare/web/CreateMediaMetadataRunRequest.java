@@ -3,10 +3,18 @@ package io.github.topher6835.mediacompare.web;
 import java.util.List;
 import java.util.HashSet;
 
-public record CreateMediaMetadataRunRequest(Long indexingScanRunId, List<SourceAuthorityWindowRequest> authorityWindows) {
+public record CreateMediaMetadataRunRequest(Long indexingScanRunId, List<SourceAuthorityWindowRequest> authorityWindows,
+        Long retryOfJobId) {
+    public CreateMediaMetadataRunRequest(Long indexingScanRunId, List<SourceAuthorityWindowRequest> authorityWindows) {
+        this(indexingScanRunId, authorityWindows, null);
+    }
+
     public CreateMediaMetadataRunRequest {
         if ((indexingScanRunId == null) == (authorityWindows == null)
                 || indexingScanRunId != null && indexingScanRunId <= 0) throw new IllegalArgumentException("Select one metadata ownership mode");
+        if (retryOfJobId != null && (indexingScanRunId == null || retryOfJobId <= 0)) {
+            throw new IllegalArgumentException("A retry requires a scan and a positive metadata Job ID");
+        }
         if (authorityWindows != null) authorityWindows = checkedWindows(authorityWindows);
     }
     public static List<SourceAuthorityWindowRequest> checkedWindows(List<SourceAuthorityWindowRequest> windows) {

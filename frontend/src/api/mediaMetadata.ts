@@ -27,7 +27,7 @@ export function getMediaMetadataStatus(signal?: AbortSignal): Promise<MediaMetad
   return requestJson('/api/media-metadata-runs/status', { signal })
 }
 
-export type MetadataOwnership = { indexingScanRunId: number } | { authorityWindows: SourceAuthorityWindow[] }
+export type MetadataOwnership = { indexingScanRunId: number; retryOfJobId?: number } | { authorityWindows: SourceAuthorityWindow[] }
 
 export function getMediaMetadataRun(jobId: number, signal?: AbortSignal): Promise<MediaMetadataRun> {
   return requestJson(`/api/media-metadata-runs/${jobId}`, { signal })
