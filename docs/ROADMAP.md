@@ -9,9 +9,22 @@ V1 gives the owner a working exact duplicate image finder to use and test across
 | 1 | Stage 4 complete | [Owner acceptance](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) followed Windows and macOS walkthroughs on December 22, 2026. |
 | 2 | Windows exFAT Source qualification complete | [Owner acceptance](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) followed mounted qualification and independent re-review. Activation shipped to `main` in `2374d57`. |
 | 3 | Source folder selection verified | [Managed browser checks](STATUS.md#validation-and-remaining-work) passed on Windows and macOS, including cancellation, path editing and explicit registration. |
-| 4 | Windows workload measured | The [300-image run](WINDOWS_WORKLOAD_2026_12_25.md) identified slow per-file processing and new previews. The [batching experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) reduced Windows assignment time. Review the [cross-platform checks](STATUS.md#current-state) before deciding whether to keep it. |
-| 5 | Find and compare exact duplicates | Provide essential Library search, sorting and filtering. Let users inspect duplicate groups and compare larger previews side by side. |
-| 6 | Locate originals and test V1 | Add Explorer reveal for supported Sources. Verify the existing Windows package and exercise the workflow on Windows and macOS. Preserve exFAT physical-action restrictions. |
+| 4 | Native batching retained | The owner [approved batches of up to ten](DECISIONS.md#v1-duplicate-search-and-native-assignment-2026-12-26) after the [Windows experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) and rollback checks on both platforms. |
+
+### Proposed remaining work
+
+The owner chose Exact Duplicates as the V1 search scope. The following sequence, controls and checks are proposals for review before each task.
+
+| Order | Task | Proposed acceptance check |
+| --- | --- | --- |
+| 5 | Search and filter duplicate groups | Search by filename or relative folder path, filter by Source and optionally require two present physical copies. Combine with existing category and extension filters. Find a match beyond the first page and show the full group, including differently named copies and missing paths. Overlapping Sources count each physical file once. |
+| 6 | Sort duplicate groups | Offer potential savings, file size and copy count alongside the existing digest order. Check ties across pages for omissions or repeats. Preserve filters and scroll position on return from detail. Default order remains open. |
+| 7 | Compare two copies | Extend existing duplicate detail with side-by-side thumbnails, paths and available metadata. Switch between distinct present copies in a three-copy group without changing keeper selections. Explain when fewer than two copies remain. |
+| 8 | Add larger previews | Generate JPEG/PNG previews on demand for selected copies. Check orientation, cache reuse, unavailable formats and explicit exFAT authorization. A 1,280-pixel maximum edge is proposed. |
+| 9 | Locate originals | Verify Explorer selects the intended NTFS file and Finder still works on APFS. Reject stale or unsafe paths and keep exFAT reveal blocked. |
+| 10 | Validate V1 | Reassess the [npm findings](#review-findings) before packaging. Verify the existing Windows package and run the workflow on Windows and macOS with disposable fixtures. |
+
+### V1 sign-off
 
 Before V1 sign-off, demonstrate that a user can create or open a Session, index non-sensitive images across supported drives, find known byte-for-byte copies, inspect them side by side, locate originals where permitted and reopen the catalog with results intact. Record platform limits and unresolved findings for owner review. A passing V1 workflow does not establish privacy protection.
 
@@ -45,6 +58,7 @@ The December 2026 review findings remain open unless marked otherwise.
 
 ## Later work
 
+- Defer general Library search, sorting and filtering. Use the existing Exact Duplicates detail screen for V1 comparison.
 - Revisit Session naming guidance, visible Open progress and Safari showing another local app on port 8081. Port `0` worked around the Safari issue.
 - [Private Sessions](DECISIONS.md#private-sessions) are a separate privacy milestone. Defer implementation and comprehensive Windows validation during non-sensitive qualification. Revisit before using sensitive media.
 - Defer Recents, in-app Session switching, Session deletion UI, advanced gallery navigation, cosmetic refinements and installer distribution. Removing history must never delete a Session or original media.

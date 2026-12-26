@@ -2,7 +2,7 @@
 
 ## Current State
 
-**December 26, 2026.** The [native assignment experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) was committed and pushed to `main` as `1284f64f3d7da43bdc0ec53f1eff47c7bb9e2710`. Independent review recommended keeping batching on both platforms and requested clarification of the macOS test setup. On 300 generated files on Windows, batching up to ten assignments reduced assignment time from 59.44 to 6.80 seconds and total analysis from 250.62 to 205.38 seconds. All 60 pairs and file-to-hash associations were verified. Stale attachment, authority failure and interruption checks passed on NTFS.
+**December 26, 2026.** The owner [approved retaining native assignment batches of up to ten on macOS and Windows](DECISIONS.md#v1-duplicate-search-and-native-assignment-2026-12-26) after independent review. The implementation was pushed in `1284f64` and the validation notes in `3d77180`. On 300 generated files, the [Windows experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) reduced assignment time from 59.44 to 6.80 seconds and total analysis from 250.62 to 205.38 seconds. All 60 pairs and file-to-hash associations were verified. Stale attachment, authority failure and interruption checks passed on NTFS.
 
 **macOS validation, December 26.** All three `ContentAssignmentStaleServiceTests` passed on macOS with no skips. The tests used real temporary files. `V3TestHost` simulated APFS authority evidence and bypassed host filesystem probing. Injecting a stale candidate allowed two of three assignments to finish and a rescan filled the gap. An authority mismatch on the second assignment failed the Job and left two file entries with zero content records. Interruption on file 12 preserved ten committed assignments and rolled back the unfinished batch. Rescanning produced 12 content records and 12 hashes. This run used injected faults and did not measure Mac performance or test process crashes.
 
@@ -22,7 +22,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Decide whether to retain native assignment batches of up to ten on macOS and Windows.** Review the Windows timing results and the rollback and rescan evidence from both platforms.
+**Agree on the first search and filtering controls for Exact Duplicates.** The existing page filters by category and extension. The [proposed V1 sequence](ROADMAP.md#v1-priorities) starts with finding a group by one copy and showing every copy in the result. Implementation awaits owner authorization.
 
 ## What Currently Works
 
@@ -68,7 +68,7 @@ These are prior automated runs. The [remaining limits](SESSION_STAGE4_TASK4_ACCE
 
 - **Windows exFAT is Source-only.** Keep Windows Sessions on NTFS. The original Mac and Windows workspaces retain a separate protected patch and remain off limits.
 - **Private Sessions are planned.** A standard Session can retain paths, hashes, metadata and previews after a Source is offline. Use only non-sensitive fixtures for the [Windows test workflow](ROADMAP.md#windows-test-workflow).
-- Remaining V1 work includes performance follow-up, essential Library search, sorting and filters, group inspection, side-by-side previews, Explorer reveal and end-to-end testing. See [deferred work](ROADMAP.md#later-work) for Session management and other follow-ups.
+- Remaining V1 work covers exact duplicate group search, filtering and sorting, side-by-side comparison, larger previews, Explorer reveal and end-to-end testing. General Library search is [deferred](ROADMAP.md#later-work).
 
 ## Development references
 

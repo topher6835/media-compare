@@ -2,6 +2,12 @@
 
 This file records decisions already made. It distinguishes the reviewed V1 implementation target from behavior and architecture that remain open.
 
+## V1 duplicate search and native assignment (2026-12-26)
+
+The owner chose to focus V1 search on groups in the existing Exact Duplicates view. Defer general Library search. The [roadmap](ROADMAP.md#v1-priorities) lists proposed controls and acceptance checks for review.
+
+Retain native content assignment batches of up to ten candidates per transaction on macOS and Windows. The [Windows experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) reduced assignment time, and [rollback and rescan checks](STATUS.md#current-state) passed on both platforms. Mac performance remains unmeasured. Preserve per-candidate authority checks. Scans with a live exFAT bundle continue to use one native assignment per transaction.
+
 ## Product release sequence (2026-12-24)
 
 Deliver exact duplicate image finding in V1 so the owner can use and test the application. Existing New and Open Session workflows suffice for V1. Follow with similar images and sets in V2, then video in V3. See the [roadmap](ROADMAP.md) for scope and sequencing.
