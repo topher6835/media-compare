@@ -9,7 +9,7 @@ V1 gives the owner a working exact duplicate image finder to use and test across
 | 1 | Stage 4 complete | [Owner acceptance](SESSION_STAGE4_TASK4_ACCEPTANCE.md#macos-walkthrough-and-stage-4-acceptance) followed Windows and macOS walkthroughs on December 22, 2026. |
 | 2 | Windows exFAT Source qualification complete | [Owner acceptance](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) followed mounted qualification and independent re-review. Activation shipped to `main` in `2374d57`. |
 | 3 | Source folder selection verified | [Managed browser checks](STATUS.md#validation-and-remaining-work) passed on Windows and macOS, including cancellation, path editing and explicit registration. |
-| 4 | Windows workload measured | The [300-image run](WINDOWS_WORKLOAD_2026_12_25.md) identified slow per-file processing and new previews. Review a bounded assignment experiment before changing transaction behavior. |
+| 4 | Windows workload measured | The [300-image run](WINDOWS_WORKLOAD_2026_12_25.md) identified slow per-file processing and new previews. The [batching experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) reduced Windows assignment time. Review the [cross-platform checks](STATUS.md#current-state) before deciding whether to keep it. |
 | 5 | Find and compare exact duplicates | Provide essential Library search, sorting and filtering. Let users inspect duplicate groups and compare larger previews side by side. |
 | 6 | Locate originals and test V1 | Add Explorer reveal for supported Sources. Verify the existing Windows package and exercise the workflow on Windows and macOS. Preserve exFAT physical-action restrictions. |
 

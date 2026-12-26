@@ -2,7 +2,9 @@
 
 ## Current State
 
-**December 25, 2026.** The [native assignment experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) is implemented locally on `535703f7d583885ed8327cf5d676c2df9a333b69`, uncommitted and pending independent review. On the same 300 generated files, batching up to ten assignments reduced the Windows assignment stage from 59.44 to 6.80 seconds and total analysis from 250.62 to 205.38 seconds. All 60 pairs and each file-to-hash association were verified. Stale attachment, authority failure and interruption checks passed on NTFS. macOS validation remains open.
+**December 26, 2026.** The [native assignment experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) was committed and pushed to `main` as `1284f64f3d7da43bdc0ec53f1eff47c7bb9e2710`. Independent review recommended keeping batching on both platforms and requested clarification of the macOS test setup. On 300 generated files on Windows, batching up to ten assignments reduced assignment time from 59.44 to 6.80 seconds and total analysis from 250.62 to 205.38 seconds. All 60 pairs and file-to-hash associations were verified. Stale attachment, authority failure and interruption checks passed on NTFS.
+
+**macOS validation, December 26.** All three `ContentAssignmentStaleServiceTests` passed on macOS with no skips. The tests used real temporary files. `V3TestHost` simulated APFS authority evidence and bypassed host filesystem probing. Injecting a stale candidate allowed two of three assignments to finish and a rescan filled the gap. An authority mismatch on the second assignment failed the Job and left two file entries with zero content records. Interruption on file 12 preserved ten committed assignments and rolled back the unfinished batch. Rescanning produced 12 content records and 12 hashes. This run used injected faults and did not measure Mac performance or test process crashes.
 
 The native folder-only metadata reload fix was pushed to `main` in `fc9b8b2`. A running catalog reuses the metadata Job for that scan across browser reloads. A new attempt requires explicit retry of the current failed Job. The association ends when the catalog process exits.
 
@@ -20,7 +22,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Validate native assignment on macOS** before deciding whether to retain batching across platforms. Run `ContentAssignmentStaleServiceTests` and confirm the rollback and rescan behavior on the Mac.
+**Decide whether to retain native assignment batches of up to ten on macOS and Windows.** Review the Windows timing results and the rollback and rescan evidence from both platforms.
 
 ## What Currently Works
 
