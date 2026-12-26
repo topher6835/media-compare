@@ -2,7 +2,7 @@
 
 ## Current State
 
-**December 25, 2026.** The [Windows workload check](WINDOWS_WORKLOAD_2026_12_25.md) completed on `fc9b8b2d3afbbb4ee5143a751bedc4969cf3a016`. Analyzing 300 generated files took 4 min 11 s. Exact Duplicates found all 60 pairs. New previews took 11–16 s per tested viewport. Per-file database commits are the first performance concern to investigate.
+**December 25, 2026.** The [native assignment experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) is implemented locally on `535703f7d583885ed8327cf5d676c2df9a333b69`, uncommitted and pending independent review. On the same 300 generated files, batching up to ten assignments reduced the Windows assignment stage from 59.44 to 6.80 seconds and total analysis from 250.62 to 205.38 seconds. All 60 pairs and each file-to-hash association were verified. Stale attachment, authority failure and interruption checks passed on NTFS. macOS validation remains open.
 
 The native folder-only metadata reload fix was pushed to `main` in `fc9b8b2`. A running catalog reuses the metadata Job for that scan across browser reloads. A new attempt requires explicit retry of the current failed Job. The association ends when the catalog process exits.
 
@@ -20,7 +20,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Discuss a bounded native content assignment experiment** with the owner. Review the [timings and safety checks](WINDOWS_WORKLOAD_2026_12_25.md#what-to-investigate-first) before authorizing changes. No optimization has been implemented.
+**Validate native assignment on macOS** before deciding whether to retain batching across platforms. Run `ContentAssignmentStaleServiceTests` and confirm the rollback and rescan behavior on the Mac.
 
 ## What Currently Works
 

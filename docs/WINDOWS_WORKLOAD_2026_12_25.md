@@ -54,3 +54,24 @@ On the indexing worker, 373 of 382 sampled assignment stacks included a commit, 
 A separate disposable SQLite database on the same drive used the application's JDBC driver with DELETE journaling and FULL synchronization. Each of four runs inserted 30 small rows into a simple table. In order, one row per commit took 7.53 s, ten per commit took 0.62 s and 0.76 s, and one per commit took 7.12 s. This isolates commit overhead. It does not predict the application's speedup.
 
 **Recommended experiment for owner review.** Compare the current per-file native content assignment transaction with a small bounded batch on the same fixture. Keep durability settings and per-candidate authority checks. Verify stale candidates, rollback, interruption, recovery and exact membership before considering adoption. Measure thumbnail publication and repeated refresh separately. Retain integrity checks and defer group query changes until larger workloads show a need.
+
+## Native assignment experiment
+
+The local experiment based on `535703f7d583885ed8327cf5d676c2df9a333b69` repeated the 300-file folder-only run with freshly compiled classes, a new NTFS Session and the same generated files and managed Edge workflow. Native assignment used up to ten candidates per transaction. SQLite durability, hashing and metadata settings were unchanged.
+
+| Seconds | One file per commit | Up to ten files per commit |
+| --- | ---: | ---: |
+| Discovery | 9.02 | 10.51 |
+| Reconciliation | 0.83 | 0.30 |
+| Content assignment | 59.44 | 6.80 |
+| SHA-256 hashing | 88.90 | 91.15 |
+| Image metadata | 89.26 | 92.19 |
+| Analyze Source to visible completion | 250.62 | 205.38 |
+
+Assignment took 89% less time. The whole run took 45.24 seconds less (18%). This is one comparison on one PC. The measurements do not establish an optimal batch size or predict other volumes. Hashing and metadata still accounted for most elapsed time.
+
+Both Jobs completed. Assignment reported 300 assigned and zero skipped. The Library returned 300 items and 240 groups. Exact Duplicates returned 60 distinct pairs. Read-only SQLite checks found 300 memberships, 300 FileEntries with distinct content associations, 300 ContentRecords and 300 hashes. All relative paths matched independently computed SHA-256 digests for the generated files. Integrity and foreign-key checks passed.
+
+Three Windows tests used real NTFS folders, in-memory SQLite and controlled worker execution. A stale second observation rolled back its insert and the other two candidates were assigned individually. A mismatched Source revision failed the stage and left no content rows. Interrupting after the twelfth attachment retained ten committed records. The worker recorded the interruption and a new scan finished with twelve records and twelve hashes.
+
+Four existing Windows NTFS execution tests passed. The focused Slice 4 exFAT suites passed 71 tests without mounted media. The indexing API and membership suites had four passes combined. Across the focused suites, 32 platform-dependent tests were skipped, including the three macOS assignment checks. The full backend suite, process crash recovery, competing writer latency and mounted exFAT operation were outside this experiment.

@@ -1,5 +1,9 @@
 package io.github.topher6835.mediacompare.catalog;
 
+import java.util.List;
+
+import io.github.topher6835.mediacompare.scan.IndexingInterruptedException;
+
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +23,20 @@ public class ContentAssignmentWriter {
             CurrentMembershipAuthority authority) {
         this.catalogRepository = catalogRepository;
         this.authority = authority;
+    }
+
+    public static final int MAX_BATCH_SIZE = 10;
+
+    @Transactional
+    public void assignBatch(List<ContentAssignmentCandidate> candidates) {
+        if (candidates.size() > MAX_BATCH_SIZE) {
+            throw new IllegalArgumentException("Too many assignment candidates");
+        }
+        for (ContentAssignmentCandidate candidate : candidates) {
+            IndexingInterruptedException.check();
+            assign(candidate, System.currentTimeMillis());
+        }
+        IndexingInterruptedException.check();
     }
 
     @Transactional

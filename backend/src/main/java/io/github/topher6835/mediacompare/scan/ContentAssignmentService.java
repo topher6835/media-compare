@@ -52,6 +52,8 @@ public class ContentAssignmentService {
             assignedCount = result.assignedCount(); skippedCount = result.skippedCount();
         }
 
+        boolean liveBundle = bundles != null && !bundles.authorities(scanRunId).isEmpty();
+        int batchSize = liveBundle ? 1 : ContentAssignmentWriter.MAX_BATCH_SIZE;
         for (ScanRunSource source : sources) {
             long afterFileEntryId = 0;
             while (true) {
@@ -62,21 +64,41 @@ public class ContentAssignmentService {
                     break;
                 }
 
-                for (ContentAssignmentCandidate candidate : candidates) {
-                    IndexingInterruptedException.check();
-                    afterFileEntryId = candidate.fileEntryId();
-                    try {
-                        contentAssignmentWriter.assign(candidate, System.currentTimeMillis());
-                        assignedCount++;
-                    } catch (StaleContentAssignmentException exception) {
-                        skippedCount++;
-                    }
-                    if (bundles != null && !bundles.authorities(scanRunId).isEmpty()) bundles.progress(scanRunId);
+                for (int start = 0; start < candidates.size(); start += batchSize) {
+                    int end = Math.min(start + batchSize, candidates.size());
+                    var batch = candidates.subList(start, end);
+                    int skipped = assignBatch(batch);
+                    assignedCount += batch.size() - skipped;
+                    skippedCount += skipped;
+                    afterFileEntryId = batch.getLast().fileEntryId();
+                    if (liveBundle) bundles.progress(scanRunId);
                 }
             }
         }
 
         return new ContentAssignmentResult(scanRunId, assignedCount, skippedCount);
+    }
+
+    private int assignBatch(List<ContentAssignmentCandidate> batch) {
+        try {
+            contentAssignmentWriter.assignBatch(batch);
+            return 0;
+        } catch (StaleContentAssignmentException stale) {
+            // The batch rolled back. Retry the other rows individually.
+            int skipped = 1;
+            for (var candidate : batch) {
+                IndexingInterruptedException.check();
+                if (candidate.fileEntryId() == stale.fileEntryId()) {
+                    continue;
+                }
+                try {
+                    contentAssignmentWriter.assign(candidate, System.currentTimeMillis());
+                } catch (StaleContentAssignmentException alsoStale) {
+                    skipped++;
+                }
+            }
+            return skipped;
+        }
     }
 
     List<ScanRunSource> requireCompletedSources(long scanRunId) {
