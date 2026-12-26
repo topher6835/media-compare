@@ -32,7 +32,7 @@ Before V1 sign-off, demonstrate that a user can create or open a Session, index 
 
 Use the owner's V1 testing to guide improvements.
 
-- **V2 — Similar images and sets.** Start with the [Variant fingerprint foundation](DECISIONS.md#approved-variant-matching-architecture-planned). Define similarity criteria and what constitutes a set before implementing grouping. Keep semantic and AI matching separate.
+- **V2 — Similar images and sets.** Start with the [approved Variant fingerprint foundation](DECISIONS.md#approved-variant-matching-architecture-planned). The [proposed sequence](V2_PLAN.md#proposed-delivery-order) covers version review, editable sets and optional visual and People suggestions. Review the [Mac inference proposal](V2_ARCHITECTURE.md) separately before any service or transfer.
 - **V3 — Video.** Plan video support after V2. The feature scope and acceptance criteria remain open.
 
 ## Windows test workflow

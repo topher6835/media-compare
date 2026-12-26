@@ -70,6 +70,10 @@ These are prior automated runs. The [remaining limits](SESSION_STAGE4_TASK4_ACCE
 - **Private Sessions are planned.** A standard Session can retain paths, hashes, metadata and previews after a Source is offline. Use only non-sensitive fixtures for the [Windows test workflow](ROADMAP.md#windows-test-workflow).
 - Remaining V1 work covers exact duplicate group search, filtering and sorting, side-by-side comparison, larger previews, Explorer reveal and end-to-end testing. General Library search is [deferred](ROADMAP.md#later-work).
 
+## Future planning
+
+The [V2 product draft](V2_PLAN.md) and [architecture assessment](V2_ARCHITECTURE.md) are available for review after V1. Model selection, People and set behavior, and PC-to-Mac processing remain proposals. No model or network trials have run.
+
 ## Development references
 
 Use the dedicated `media-compare-dev` checkout on [main](https://github.com/topher6835/media-compare/tree/main). The recorded paths are `/Users/chris/Code/Personal/Projects/media-compare-dev` and `D:\Dev\projects\ai-projects\media-compare-dev`. Follow [AGENTS.md](../AGENTS.md) for review and Git approvals. The [architecture](ARCHITECTURE.md), [data model](DATA_MODEL.md) and [decisions](DECISIONS.md) describe implementation boundaries.
