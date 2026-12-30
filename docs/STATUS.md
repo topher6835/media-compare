@@ -2,6 +2,8 @@
 
 ## Current State
 
+**Exact Duplicates search and filters.** Implemented locally and uncommitted. The approved baseline is `8a0b072fa57cc597c8a07d7633ca350a6cb8543f`. Search a filename or relative folder path, select Sources and optionally require at least two present physical copies. The full group remains visible. Digest order is unchanged.
+
 **December 26, 2026.** The owner [approved retaining native assignment batches of up to ten on macOS and Windows](DECISIONS.md#v1-duplicate-search-and-native-assignment-2026-12-26) after independent review. The implementation was pushed in `1284f64` and the validation notes in `3d77180`. On 300 generated files, the [Windows experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) reduced assignment time from 59.44 to 6.80 seconds and total analysis from 250.62 to 205.38 seconds. All 60 pairs and file-to-hash associations were verified. Stale attachment, authority failure and interruption checks passed on NTFS.
 
 **macOS validation, December 26.** All three `ContentAssignmentStaleServiceTests` passed on macOS with no skips. The tests used real temporary files. `V3TestHost` simulated APFS authority evidence and bypassed host filesystem probing. Injecting a stale candidate allowed two of three assignments to finish and a rescan filled the gap. An authority mismatch on the second assignment failed the Job and left two file entries with zero content records. Interruption on file 12 preserved ten committed assignments and rolled back the unfinished batch. Rescanning produced 12 content records and 12 hashes. This run used injected faults and did not measure Mac performance or test process crashes.
@@ -22,7 +24,7 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 
 ## Next Recommended Step
 
-**Agree on the first search and filtering controls for Exact Duplicates.** The existing page filters by category and extension. The [proposed V1 sequence](ROADMAP.md#v1-priorities) starts with finding a group by one copy and showing every copy in the result. Implementation awaits owner authorization.
+**Recheck the search corrections independently after owner summary approval.** Once the search changes pass review, decide which [sort options](ROADMAP.md#proposed-remaining-work) to include and which order to use by default.
 
 ## What Currently Works
 
@@ -31,6 +33,10 @@ Session Startup and Management Stages 1–3 and all four Stage 4 tasks have pass
 - Review SHA-256 matches, image metadata, JPEG/PNG thumbnails, Library Items and Groups, exact-copy details and read-only cleanup checks. macOS has Finder reveal. Cleanup plans are transient and never authorize changes to originals.
 
 ## Validation and remaining work
+
+**Search review corrections, macOS.** Both Clear filters buttons reset unsubmitted text. Leaving a results list invalidates pending pagination so late responses cannot replace the active list’s saved pages. All 21 duplicate frontend tests, build and lint passed. The new headless Chrome check with simulated responses verified clearing a draft from empty results and retaining both pages after a delayed response from another search and a detail round trip. Independent re-review is pending.
+
+**Duplicate search, macOS.** The two focused exact duplicate API suites passed 21 tests with no skips. Coverage included Unicode and literal search, overlapping Sources, full group counts, missing paths and pagination. All 21 duplicate frontend tests passed, along with build and lint. Headless Chrome used simulated API responses to combine search, two Sources, present count and Photos, then clear all filters. A browser connected to a real catalog, large collection performance and Windows execution remain unverified for this change.
 
 **Folder-only reload, Windows, December 25.** Before correction, the repeated NTFS request conflicted while pending and created Job 3 after Job 2 completed. After correction, 67 focused backend tests and 133 frontend tests passed, as did build and lint. Backend coverage included pending replay, failed attempts, stale retries and separate scans. Managed headless Edge reloaded during and after Job 2. Three requests produced one completed metadata Job for 12 top-level images. The nested image was excluded. SQLite integrity and foreign keys passed. A 300-image attempt exceeded the browser harness timeout during indexing. Performance, macOS and mounted media were outside this check.
 
@@ -68,7 +74,7 @@ These are prior automated runs. The [remaining limits](SESSION_STAGE4_TASK4_ACCE
 
 - **Windows exFAT is Source-only.** Keep Windows Sessions on NTFS. The original Mac and Windows workspaces retain a separate protected patch and remain off limits.
 - **Private Sessions are planned.** A standard Session can retain paths, hashes, metadata and previews after a Source is offline. Use only non-sensitive fixtures for the [Windows test workflow](ROADMAP.md#windows-test-workflow).
-- Remaining V1 work covers exact duplicate group search, filtering and sorting, side-by-side comparison, larger previews, Explorer reveal and end-to-end testing. General Library search is [deferred](ROADMAP.md#later-work).
+- Remaining V1 work covers exact duplicate group sorting, side-by-side comparison, larger previews, Explorer reveal and end-to-end testing. General Library search is [deferred](ROADMAP.md#later-work).
 
 ## Future planning
 

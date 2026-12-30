@@ -13,23 +13,37 @@ public record ExactDuplicateFilter(
         Set<FileCategory> fileCategories,
         Set<String> extensionKeys,
         Set<String> effectiveExtensionKeys,
-        boolean active) {
+        String query, Set<Long> sourceIds, boolean presentOnly) {
 
     static final int MAX_FILTER_VALUES = 100;
     private static final int MAX_EXTENSION_LENGTH = 255;
 
     public ExactDuplicateFilter {
+        sourceIds = Set.copyOf(sourceIds);
         fileCategories = Set.copyOf(fileCategories);
         extensionKeys = Set.copyOf(extensionKeys);
         effectiveExtensionKeys = Set.copyOf(effectiveExtensionKeys);
     }
 
     public static ExactDuplicateFilter none() {
-        return new ExactDuplicateFilter(Set.of(), Set.of(), Set.of(), false);
+        return new ExactDuplicateFilter(Set.of(), Set.of(), Set.of(), "", Set.of(), false);
     }
 
     public static ExactDuplicateFilter from(
             List<String> requestedCategories, List<String> requestedExtensions) {
+        return from(requestedCategories, requestedExtensions, null, null, false);
+    }
+
+    public static ExactDuplicateFilter from(List<String> requestedCategories, List<String> requestedExtensions,
+            String query, List<Long> requestedSources, boolean presentOnly) {
+        String search = query == null ? "" : query.strip();
+        if (search.length() > 512 || search.chars().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("Invalid search text");
+        }
+        List<Long> sources = requestedSources == null ? List.of() : requestedSources;
+        if (sources.size() > MAX_FILTER_VALUES || sources.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw new IllegalArgumentException("Invalid Source selection");
+        }
         List<String> categories = requestedCategories == null ? List.of() : requestedCategories;
         List<String> extensions = requestedExtensions == null ? List.of() : requestedExtensions;
         if (categories.size() + extensions.size() > MAX_FILTER_VALUES) {
@@ -54,11 +68,6 @@ public record ExactDuplicateFilter(
             normalizedExtensions.add(FileExtensionNormalizer.normalizeFilterValue(extension));
         }
 
-        boolean active = !categories.isEmpty() || !extensions.isEmpty();
-        if (!active) {
-            return none();
-        }
-
         Set<String> effective = new LinkedHashSet<>();
         if (!parsedCategories.isEmpty()) {
             parsedCategories.stream()
@@ -73,11 +82,29 @@ public record ExactDuplicateFilter(
         }
 
         return new ExactDuplicateFilter(
-                parsedCategories, normalizedExtensions, effective, true);
+                parsedCategories, normalizedExtensions, effective, search, Set.copyOf(sources), presentOnly);
     }
 
-    public boolean matches(String extensionKey) {
-        return !active || extensionKey != null && effectiveExtensionKeys.contains(extensionKey);
+    public boolean hasTypeFilter() {
+        return !fileCategories.isEmpty() || !extensionKeys.isEmpty();
+    }
+
+    public boolean hasPathFilter() {
+        return hasTypeFilter() || !sourceIds.isEmpty() || !query.isEmpty();
+    }
+
+    boolean matches(ExactDuplicateOccurrenceRow row) {
+        return (!hasTypeFilter() || row.extensionKey() != null && effectiveExtensionKeys.contains(row.extensionKey()))
+                && (sourceIds.isEmpty() || sourceIds.contains(row.sourceId()))
+                && matchesPath(row.relativePath(), query);
+    }
+
+    static boolean matchesPath(String path, String query) {
+        if (query.isEmpty()) return true;
+        for (int i = 0; i <= path.length() - query.length(); i++) {
+            if (path.regionMatches(true, i, query, 0, query.length())) return true;
+        }
+        return false;
     }
 
     private static void validateExtension(String extension) {

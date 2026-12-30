@@ -13,7 +13,7 @@ import {
   exactDuplicateFilterParameters,
   exactDuplicateFilterSearch,
   getExactDuplicateGroup,
-  hasExactDuplicateFilters,
+  hasDuplicatePathFilters,
   parseExactDuplicateFilters,
   type ExactDuplicateFilters,
   type ExactDuplicateGroupDetail,
@@ -72,6 +72,8 @@ function categoryLabel(category: TechnicalFileCategory): string {
 
 function filterDescription(filters: ExactDuplicateFilters): string {
   const parts: string[] = []
+  if (filters.query) parts.push('“' + filters.query + '”')
+  if (filters.sourceIds?.length) parts.push(filters.sourceIds.map((id) => 'Source #' + id).join(', '))
   if (filters.fileCategories.length > 0) {
     parts.push(filters.fileCategories.map(categoryLabel).join(' + '))
   }
@@ -91,7 +93,7 @@ export function DuplicateGroupDetail({
   filters,
 }: DuplicateGroupDetailProps) {
   const extensions = occurrenceExtensions(detail.occurrences)
-  const filtersActive = hasExactDuplicateFilters(filters)
+  const filtersActive = hasDuplicatePathFilters(filters)
   const matchingCount = detail.occurrences.filter(
     (occurrence) => occurrence.matchesFilter,
   ).length
@@ -116,6 +118,7 @@ export function DuplicateGroupDetail({
         <DuplicateRepresentativePreview representative={detail.representative} />
       </div>
 
+      {filters.presentOnly && <p>List filter · At least two present physical copies</p>}
       {filtersActive && (
         <div className="detail-filter-context">
           <strong>Filtered by {filterDescription(filters)}</strong>

@@ -10,6 +10,7 @@ V1 gives the owner a working exact duplicate image finder to use and test across
 | 2 | Windows exFAT Source qualification complete | [Owner acceptance](WINDOWS_EXFAT_SLICE6_PRODUCTION_ACCEPTANCE.md#december-24-production-acceptance) followed mounted qualification and independent re-review. Activation shipped to `main` in `2374d57`. |
 | 3 | Source folder selection verified | [Managed browser checks](STATUS.md#validation-and-remaining-work) passed on Windows and macOS, including cancellation, path editing and explicit registration. |
 | 4 | Native batching retained | The owner [approved batches of up to ten](DECISIONS.md#v1-duplicate-search-and-native-assignment-2026-12-26) after the [Windows experiment](WINDOWS_WORKLOAD_2026_12_25.md#native-assignment-experiment) and rollback checks on both platforms. |
+| 5 | Search and filter duplicate groups | [Implemented locally](STATUS.md#current-state). Search one retained path across the catalog, select Sources and optionally require two present copies. Keep full groups and count overlapping physical files once. |
 
 ### Proposed remaining work
 
@@ -17,7 +18,6 @@ The owner chose Exact Duplicates as the V1 search scope. The following sequence,
 
 | Order | Task | Proposed acceptance check |
 | --- | --- | --- |
-| 5 | Search and filter duplicate groups | Search by filename or relative folder path, filter by Source and optionally require two present physical copies. Combine with existing category and extension filters. Find a match beyond the first page and show the full group, including differently named copies and missing paths. Overlapping Sources count each physical file once. |
 | 6 | Sort duplicate groups | Offer potential savings, file size and copy count alongside the existing digest order. Check ties across pages for omissions or repeats. Preserve filters and scroll position on return from detail. Default order remains open. |
 | 7 | Compare two copies | Extend existing duplicate detail with side-by-side thumbnails, paths and available metadata. Switch between distinct present copies in a three-copy group without changing keeper selections. Explain when fewer than two copies remain. |
 | 8 | Add larger previews | Generate JPEG/PNG previews on demand for selected copies. Check orientation, cache reuse, unavailable formats and explicit exFAT authorization. A 1,280-pixel maximum edge is proposed. |

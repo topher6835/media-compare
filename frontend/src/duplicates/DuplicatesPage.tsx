@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { DuplicateSearchControls } from './DuplicateSearchControls.tsx'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import {
@@ -98,13 +99,13 @@ function DuplicateFilters({
     <section className="duplicate-filters" aria-labelledby="file-filters-heading">
       <div className="filter-heading-row">
         <div>
-          <h2 id="file-filters-heading">Filter by file type</h2>
-          <p>Groups remain complete when a retained occurrence matches.</p>
+          <h2 id="file-filters-heading">Find duplicate groups</h2>
+          <p>Search Source-relative paths, including missing files. A match shows the whole group.</p>
         </div>
         {active && (
           <button
             className="clear-filter-button"
-            type="button"
+            type="reset" form="duplicate-search-form"
             onClick={() => onChange({ fileCategories: [], extensions: [] })}
           >
             Clear filters
@@ -112,14 +113,15 @@ function DuplicateFilters({
         )}
       </div>
 
+      <DuplicateSearchControls filters={filters} onChange={onChange} />
       <div className="filter-controls-row">
-          <div className="category-filter" role="group" aria-label="File type categories">
+        <div className="category-filter" role="group" aria-label="File type categories">
           <button
             type="button"
             aria-pressed={filters.fileCategories.length === 0}
             onClick={() => onChange({ ...filters, fileCategories: [] })}
           >
-            All
+            All types
           </button>
           {categoryChoices.map((choice) => (
             <button
@@ -370,19 +372,33 @@ function DuplicateResults({
     }
   }, [filterKey, filters, initialMemory.hasLoaded, initialMemory.scrollY])
 
+  // The results component is keyed by filter. Retire its request on navigation
+  // before a late response can replace the next list's shared memory.
+  const pendingPage = useRef<symbol | null>(null)
+  useLayoutEffect(() => () => {
+    pendingPage.current = null
+  }, [])
+
   async function loadMore() {
-    if (!nextCursor || isLoadingMore) return
+    if (!nextCursor || pendingPage.current) return
+
+    const request = Symbol()
+    pendingPage.current = request
 
     setIsLoadingMore(true)
     setErrorMessage(null)
     try {
       const page = await getExactDuplicateGroups(filters, nextCursor)
+      if (pendingPage.current !== request) return
       setGroups(rememberDuplicatePage(filterKey, page, true))
       setNextCursor(page.nextAfterDigestHex)
     } catch (error) {
-      setErrorMessage(listErrorMessage(error))
+      if (pendingPage.current === request) setErrorMessage(listErrorMessage(error))
     } finally {
-      setIsLoadingMore(false)
+      if (pendingPage.current === request) {
+        pendingPage.current = null
+        setIsLoadingMore(false)
+      }
     }
   }
 
@@ -426,7 +442,7 @@ function DuplicateResults({
               <h2>No exact duplicate groups match these filters</h2>
               <p>The catalog may still contain groups outside this selection.</p>
               <button
-                type="button"
+                type="reset" form="duplicate-search-form"
                 onClick={onClearFilters}
               >
                 Clear filters

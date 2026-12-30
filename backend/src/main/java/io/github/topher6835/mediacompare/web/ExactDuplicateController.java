@@ -44,8 +44,11 @@ public class ExactDuplicateController {
             @RequestParam(required = false) String afterDigestHex,
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) List<String> fileCategory,
-            @RequestParam(required = false) List<String> extension) {
-        ExactDuplicateFilter filter = ExactDuplicateFilter.from(fileCategory, extension);
+            @RequestParam(required = false) List<String> extension,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) List<Long> sourceId,
+            @RequestParam(defaultValue = "false") boolean presentOnly) {
+        ExactDuplicateFilter filter = ExactDuplicateFilter.from(fileCategory, extension, q, sourceId, presentOnly);
         return ExactDuplicateGroupPageResponse.from(service.findGroups(afterDigestHex, limit, filter));
     }
 
@@ -58,8 +61,11 @@ public class ExactDuplicateController {
     public ResponseEntity<ExactDuplicateGroupDetailResponse> findGroup(
             @PathVariable String digestHex,
             @RequestParam(required = false) List<String> fileCategory,
-            @RequestParam(required = false) List<String> extension) {
-        ExactDuplicateFilter filter = ExactDuplicateFilter.from(fileCategory, extension);
+            @RequestParam(required = false) List<String> extension,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) List<Long> sourceId,
+            @RequestParam(defaultValue = "false") boolean presentOnly) {
+        ExactDuplicateFilter filter = ExactDuplicateFilter.from(fileCategory, extension, q, sourceId, presentOnly);
         return service.findGroup(digestHex, filter)
                 .map(ExactDuplicateGroupDetailResponse::from)
                 .map(ResponseEntity::ok)

@@ -138,6 +138,11 @@ class ExactDuplicateApiTests {
                 VALUES (?, ?, 'archive/a.jpg', 'archive/a.jpg', 'ACTIVE', 'PRESENT', 0, 1, 1)
                 """, secondSource.id(), shared.id());
 
+        mockMvc.perform(get("/api/exact-duplicate-groups").param("q", "archive")
+                        .param("sourceId", String.valueOf(firstSource.id())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.groups.length()").value(0));
+        mockMvc.perform(get("/api/exact-duplicate-groups").param("presentOnly", "true"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.groups.length()").value(0));
         mockMvc.perform(get("/api/exact-duplicate-groups").param("extension", "JPG"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.groups.length()").value(1))
@@ -332,6 +337,40 @@ class ExactDuplicateApiTests {
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/exact-duplicate-groups/{digest}", "invalid"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void searchMatchesLiteralUnicodePathsBeforePagingAndRetainsEveryCopy() throws Exception {
+        Source a = insertSource("A", temporaryDirectory.resolve("a"));
+        Source b = insertSource("B", temporaryDirectory.resolve("b"));
+        insertGroupWithOccurrence(a, digest(1), "étéXX.jpg");
+        insertOccurrence(a, insertHashedContent(10, digest(2)), "Été%_/one.JPG", "PRESENT");
+        insertOccurrence(b, insertHashedContent(10, digest(2)), "two.png", "PRESENT");
+        insertOccurrence(b, insertHashedContent(10, digest(2)), "previous", "MISSING");
+        insertGroupWithOccurrence(b, digest(3), "Été%_/more.jpg");
+        var before = durableState();
+        mockMvc.perform(get("/api/exact-duplicate-groups").param("q", "été%_")
+                        .param("sourceId", String.valueOf(a.id()), String.valueOf(b.id()))
+                        .param("fileCategory", "PHOTO").param("extension", "jpg").param("limit", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.nextAfterDigestHex").value(digest(2)))
+                .andExpect(jsonPath("$.groups[0].presentOccurrenceCount").value(2))
+                .andExpect(jsonPath("$.groups[0].missingOccurrenceCount").value(1))
+                .andExpect(jsonPath("$.groups[0].filterMatch.matchingOccurrenceCount").value(1));
+        mockMvc.perform(get("/api/exact-duplicate-groups").param("q", "été%_")
+                        .param("afterDigestHex", digest(2)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.groups[0].digestHex").value(digest(3)));
+        mockMvc.perform(get("/api/exact-duplicate-groups").param("q", "PREV").param("presentOnly", "true"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.groups.length()").value(1))
+                .andExpect(jsonPath("$.groups[0].filterMatch.matchingExtensions.length()").value(0));
+        mockMvc.perform(get("/api/exact-duplicate-groups/{digest}", digest(2)).param("q", "ONE.jpg"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.occurrences.length()").value(3))
+                .andExpect(jsonPath("$.occurrences[0].matchesFilter").value(true))
+                .andExpect(jsonPath("$.occurrences[1].matchesFilter").value(false));
+        mockMvc.perform(get("/api/exact-duplicate-groups").param("q", "x".repeat(513)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/exact-duplicate-groups").param("sourceId", "0"))
+                .andExpect(status().isBadRequest());
+        assertEquals(before, durableState());
     }
 
     @Test

@@ -7,6 +7,9 @@ export { ApiError } from './http.ts'
 export type TechnicalFileCategory = 'PHOTO' | 'VIDEO' | 'DOCUMENT'
 
 export interface ExactDuplicateFilters {
+  query?: string
+  sourceIds?: number[]
+  presentOnly?: boolean
   fileCategories: TechnicalFileCategory[]
   extensions: string[]
 }
@@ -135,6 +138,9 @@ export function canonicalizeExactDuplicateFilters(
   filters: ExactDuplicateFilters,
 ): ExactDuplicateFilters {
   return {
+    query: filters.query?.trim() ?? '',
+    sourceIds: [...new Set(filters.sourceIds)].sort((a, b) => a - b),
+    presentOnly: filters.presentOnly === true,
     fileCategories: uniqueSorted(filters.fileCategories).filter(
       (category): category is TechnicalFileCategory =>
         supportedCategories.has(category as TechnicalFileCategory),
@@ -158,7 +164,12 @@ export function parseExactDuplicateFilters(
     .getAll('extension')
     .map((extension) => extension.toUpperCase())
 
-  return canonicalizeExactDuplicateFilters({ fileCategories, extensions })
+  return canonicalizeExactDuplicateFilters({
+    fileCategories, extensions,
+    query: parameters.get('q') ?? '',
+    sourceIds: parameters.getAll('sourceId').map(Number).filter((id) => Number.isSafeInteger(id) && id > 0),
+    presentOnly: parameters.get('presentOnly') === 'true',
+  })
 }
 
 export function exactDuplicateFilterParameters(
@@ -166,6 +177,9 @@ export function exactDuplicateFilterParameters(
 ): URLSearchParams {
   const parameters = new URLSearchParams()
   const canonical = canonicalizeExactDuplicateFilters(filters)
+  if (canonical.query) parameters.set('q', canonical.query)
+  canonical.sourceIds?.forEach((id) => parameters.append('sourceId', String(id)))
+  if (canonical.presentOnly) parameters.set('presentOnly', 'true')
   canonical.fileCategories.forEach((category) =>
     parameters.append('fileCategory', category),
   )
@@ -189,7 +203,12 @@ export function exactDuplicateFilterKey(filters: ExactDuplicateFilters): string 
 export function hasExactDuplicateFilters(
   filters: ExactDuplicateFilters,
 ): boolean {
+  return hasDuplicatePathFilters(filters) || Boolean(filters.presentOnly)
+}
+
+export function hasDuplicatePathFilters(filters: ExactDuplicateFilters): boolean {
   return filters.fileCategories.length > 0 || filters.extensions.length > 0
+    || Boolean(filters.query?.trim() || filters.sourceIds?.length)
 }
 
 async function getJson<T>(url: string): Promise<T> {

@@ -2251,3 +2251,41 @@ dd {
 .new-session { margin-top: 1.5rem; }
 .new-session strong, .new-session p { overflow-wrap: anywhere; }
 .creation-complete { max-width: 1072px; margin: 1rem auto; padding: 1rem 24px; border: 1px solid var(--border-strong); border-radius: 8px; }
+
+.duplicate-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 20px;
+  margin-top: 16px;
+  font-size: 0.875rem;
+}
+
+.duplicate-search form {
+  display: flex;
+  flex: 1 1 320px;
+  min-width: 0;
+  gap: 8px;
+}
+
+.duplicate-search input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.duplicate-search summary {
+  cursor: pointer;
+  padding-block: 9px;
+  color: var(--accent);
+}
+
+.duplicate-search label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 9px;
+  overflow-wrap: anywhere;
+}

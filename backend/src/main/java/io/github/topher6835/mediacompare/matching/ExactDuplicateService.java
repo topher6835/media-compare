@@ -37,7 +37,7 @@ public class ExactDuplicateService {
         int limit = validateLimit(requestedLimit);
         repository.validateIntegrity();
 
-        if (filter.active() && filter.effectiveExtensionKeys().isEmpty()) {
+        if (filter.hasTypeFilter() && filter.effectiveExtensionKeys().isEmpty()) {
             return new ExactDuplicateGroupPage(List.of(), null);
         }
 
@@ -46,7 +46,7 @@ public class ExactDuplicateService {
         List<ExactDuplicateGroupCounts> pageCounts = hasNextPage
                 ? List.copyOf(results.subList(0, limit))
                 : results;
-        Map<String, ExactDuplicateFilterMatch> matches = filter.active()
+        Map<String, ExactDuplicateFilterMatch> matches = filter.hasPathFilter()
                 ? findFilterMatches(pageCounts, filter)
                 : Map.of();
         Map<String, Long> representativeIds = repository.findRepresentativeImageFileIds(
@@ -95,11 +95,11 @@ public class ExactDuplicateService {
         List<String> digests = pageCounts.stream().map(ExactDuplicateGroupCounts::digestHex).toList();
         Map<String, MutableFilterMatch> matches = new LinkedHashMap<>();
         for (ExactDuplicateFilterMatchCount count : repository.findFilterMatchCounts(
-                digests, filter.effectiveExtensionKeys())) {
+                digests, filter)) {
             MutableFilterMatch match = matches.computeIfAbsent(
                     count.digestHex(), ignored -> new MutableFilterMatch());
             match.occurrenceCount += count.occurrenceCount();
-            match.extensionKeys.add(count.extensionKey());
+            if (count.extensionKey() != null) match.extensionKeys.add(count.extensionKey());
         }
 
         Map<String, ExactDuplicateFilterMatch> result = new LinkedHashMap<>();
@@ -122,7 +122,7 @@ public class ExactDuplicateService {
                 occurrence.applicabilityStatus(),
                 occurrence.extensionKey(),
                 category,
-                filter.matches(occurrence.extensionKey()),
+                filter.matches(occurrence),
                 occurrence.absolutePath(), occurrence.physicalActionsAvailable(), occurrence.physicalActionsUnavailableReason());
     }
 

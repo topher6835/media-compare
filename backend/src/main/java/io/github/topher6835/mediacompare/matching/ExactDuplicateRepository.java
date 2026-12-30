@@ -17,7 +17,10 @@ import io.github.topher6835.mediacompare.analysis.ImageIoMediaMetadataDefinition
 
 import io.github.topher6835.mediacompare.analysis.Sha256AnalysisDefinition;
 
+import org.sqlite.Function;
+import org.sqlite.SQLiteConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -144,27 +147,18 @@ public class ExactDuplicateRepository {
 
     public List<ExactDuplicateGroupCounts> findGroupCounts(
             String afterDigestHex, int limit, ExactDuplicateFilter filter) {
-        String matchingGroups = filter.active()
-                ? """
-                        , matching_groups AS (
-                            SELECT eligible_groups.*
-                            FROM eligible_groups
-                            WHERE EXISTS (
-                                SELECT 1
-                                FROM exact_members AS matching_member
-                                JOIN physical_entries AS matching_entry
-                                  ON matching_entry.current_content_id = matching_member.content_record_id
-                                WHERE matching_member.digest_hex = eligible_groups.digest_hex
-                                  AND matching_entry.extension_key IN (%s)
-                            )
-                        )
-                        """.formatted(placeholders(filter.effectiveExtensionKeys().size()))
-                : """
-                        , matching_groups AS (
-                            SELECT * FROM eligible_groups
-                        )
-                        """;
-        String sql = EXACT_MEMBERS_CTE + """
+        List<Object> parameters = new ArrayList<>(List.of(exactDefinitionParameters()));
+        String matching = filter.hasPathFilter() ? matchingEntries(filter, parameters) : "";
+        String pathClause = filter.hasPathFilter() ? " AND digest_hex IN (SELECT digest_hex FROM matching_entries)" : "";
+        String presenceClause = filter.presentOnly() ? """
+                AND digest_hex IN (
+                    SELECT member.digest_hex FROM exact_members member
+                    JOIN physical_entries entry ON entry.current_content_id = member.content_record_id
+                    WHERE entry.presence_status = 'PRESENT'
+                    GROUP BY member.digest_hex HAVING COUNT(DISTINCT entry.id) >= 2
+                )
+                """ : "";
+        String sql = EXACT_MEMBERS_CTE + matching + """
                 , eligible_groups AS (
                     SELECT digest_hex,
                            MIN(size_bytes) AS size_bytes,
@@ -173,11 +167,10 @@ public class ExactDuplicateRepository {
                     GROUP BY digest_hex
                     HAVING COUNT(DISTINCT content_record_id) >= 2
                 )
-                """ + matchingGroups + """
                 , selected_groups AS (
                     SELECT *
-                    FROM matching_groups
-                    WHERE digest_hex > ?
+                    FROM eligible_groups
+                    WHERE digest_hex > ? %s %s
                     ORDER BY digest_hex
                     LIMIT ?
                 )
@@ -204,13 +197,56 @@ public class ExactDuplicateRepository {
                          selected_groups.size_bytes,
                          selected_groups.content_record_count
                 ORDER BY selected_groups.digest_hex
-                """;
+                """.formatted(pathClause, presenceClause);
 
-        List<Object> parameters = new ArrayList<>(List.of(exactDefinitionParameters()));
-        parameters.addAll(sorted(filter.effectiveExtensionKeys()));
         parameters.add(afterDigestHex);
         parameters.add(limit);
-        return jdbcTemplate.query(sql, (resultSet, rowNumber) -> mapGroupCounts(resultSet), parameters.toArray());
+        return filteredQuery(sql, parameters, filter, (resultSet, rowNumber) -> mapGroupCounts(resultSet));
+    }
+
+    // A single active Source path must satisfy all criteria. Count each physical file once.
+    private static String matchingEntries(ExactDuplicateFilter filter, List<Object> parameters) {
+        String conditions = "";
+        if (filter.hasTypeFilter()) {
+            conditions += " AND entry.extension_key IN (" + placeholders(filter.effectiveExtensionKeys().size()) + ")";
+            parameters.addAll(sorted(filter.effectiveExtensionKeys()));
+        }
+        if (!filter.sourceIds().isEmpty()) {
+            conditions += " AND route.source_id IN (" + placeholders(filter.sourceIds().size()) + ")";
+            parameters.addAll(filter.sourceIds());
+        }
+        if (!filter.query().isEmpty()) {
+            conditions += " AND path_contains(route.relative_path, ?)";
+            parameters.add(filter.query());
+        }
+        return """
+                , matching_entries AS (
+                    SELECT member.digest_hex, entry.id, entry.extension_key
+                    FROM exact_members member
+                    JOIN physical_entries entry ON entry.current_content_id = member.content_record_id
+                    WHERE EXISTS (
+                        SELECT 1 FROM source_membership route
+                        WHERE route.file_entry_id = entry.id AND route.applicability_status = 'ACTIVE' %s
+                    )
+                )
+                """.formatted(conditions);
+    }
+
+    private <T> List<T> filteredQuery(String sql, List<Object> parameters, ExactDuplicateFilter filter,
+            RowMapper<T> mapper) {
+        if (filter.query().isEmpty()) return jdbcTemplate.query(sql, mapper, parameters.toArray());
+        // SQLite's built-in LIKE folds ASCII only. Use the detail view's literal Unicode comparison.
+        return jdbcTemplate.query(connection -> {
+            Function.create(connection.unwrap(SQLiteConnection.class), "path_contains", new Function() {
+                @Override
+                protected void xFunc() throws java.sql.SQLException {
+                    result(ExactDuplicateFilter.matchesPath(value_text(0), value_text(1)) ? 1 : 0);
+                }
+            }, 2, Function.FLAG_DETERMINISTIC);
+            var statement = connection.prepareStatement(sql);
+            for (int i = 0; i < parameters.size(); i++) statement.setObject(i + 1, parameters.get(i));
+            return statement;
+        }, mapper);
     }
 
     public Optional<ExactDuplicateGroupCounts> findGroupCounts(String digestHex) {
@@ -312,30 +348,21 @@ public class ExactDuplicateRepository {
     }
 
     public List<ExactDuplicateFilterMatchCount> findFilterMatchCounts(
-            List<String> digestHexes, Set<String> extensionKeys) {
-        if (digestHexes.isEmpty() || extensionKeys.isEmpty()) {
-            return List.of();
-        }
-        String sql = EXACT_MEMBERS_CTE + """
-                SELECT exact_members.digest_hex,
-                       file_entry.extension_key,
-                       COUNT(*) AS occurrence_count
-                FROM exact_members
-                JOIN physical_entries AS file_entry
-                  ON file_entry.current_content_id = exact_members.content_record_id
-                WHERE exact_members.digest_hex IN (%s)
-                  AND file_entry.extension_key IN (%s)
-                GROUP BY exact_members.digest_hex, file_entry.extension_key
-                ORDER BY exact_members.digest_hex, file_entry.extension_key
-                """.formatted(placeholders(digestHexes.size()), placeholders(extensionKeys.size()));
-
+            List<String> digestHexes, ExactDuplicateFilter filter) {
+        if (digestHexes.isEmpty()) return List.of();
         List<Object> parameters = new ArrayList<>(List.of(exactDefinitionParameters()));
+        String sql = EXACT_MEMBERS_CTE + matchingEntries(filter, parameters) + """
+                SELECT digest_hex, extension_key, COUNT(*) AS occurrence_count
+                FROM matching_entries
+                WHERE digest_hex IN (%s)
+                GROUP BY digest_hex, extension_key
+                ORDER BY digest_hex, extension_key
+                """.formatted(placeholders(digestHexes.size()));
         parameters.addAll(digestHexes);
-        parameters.addAll(sorted(extensionKeys));
-        return jdbcTemplate.query(sql, (resultSet, rowNumber) -> new ExactDuplicateFilterMatchCount(
+        return filteredQuery(sql, parameters, filter, (resultSet, rowNumber) -> new ExactDuplicateFilterMatchCount(
                 resultSet.getString("digest_hex"),
                 resultSet.getString("extension_key"),
-                resultSet.getLong("occurrence_count")), parameters.toArray());
+                resultSet.getLong("occurrence_count")));
     }
 
     public List<ExactDuplicateFilterOption> findFilterOptions() {
